@@ -1,109 +1,153 @@
 
-MASTER CONTEXT NODE TEMPLATE
-This document serves as template for context_node.md files, aka context nodes.
-This document also specifies how to instantiate context node from this template - how to fill placeholders with actual values.
-The expressions "current folder" or "folder" in the following will refer to the folder of the instantiated context node
+MASTER CONTEXT NODE
+This document defines the table schemas and field rules for context_node.md files, aka context nodes.
+The "current folder" is the folder containing the instantiated context node.
 
 
 # Context Node
-Each context node stores metadata about files in its same folder path.
-There cannot be more than one context node in the same folder.
-Therefore, expressions like "this file's context node" unambiguously refer to the context node residing in the same folder as the file in question.
+Each folder has at most one context node, storing metadata about files in that folder.
+- `resource` identifies a file by its repository-relative path
+- a resource's context node is the context node in the resource's path, if it exists
+- Keys: each table declares exactly one key, which may be composed of multiple fields. The key:
+  - cannot have null or empty components unless otherwise specified
+  - must be unique within the table
+  - conflicting descriptions for one key require resolution
+
+## Field types:
+- Simple fields: if a field has no specified type, it's assumed to be a simple field
+- Metadata fields: they describe events of resource content editing, rather than describing the resopurce content itself
+  - Metadata fields not refresh if the record update included only edits to the following fields, unless otherwise stated in the field definition:
+    - Metadata fields
+    - Any component of a key field
+    - Female vertexes
+- Vertex fields:
+  - vertex elements can include: resources; URLs
+  - Can be compact: a list of elements
+      - Compact vertexes can be empty strings
+      - Compact vertexes can't contain duplicates
+  - Can be prolific: a single resource that can be recorded in more than one row
+      - 
+  - Vertexes cannot include the resource that identifies their own record
+  - Vertex fields can be coupled:
+    - As females, to a given male vertex field of a node table
+      - Upon record creation, female vertexes initialize to empty string
+      - Has to be coupled to one and only one male vertex
+      - Female vertexes are reciprocal indexes derived from males
+    - As males, relative to a given female vertex field of a node table
+      - Has to be coupled to one and only one female vertex
+      - Males are authoritative and are assigned values based on resource content exclusively
+    - One vertex can be both male and female
+
 
 # Code Node Table (CNT)
-Table description:
-Code files can be recorded in CNT to extract from their code, and track, information about:
-  - Upstream and downstream code dependencies
-  - Data sources
-  - Data targets
-  - General description of the code
+Code files can have CNT records describing their code dependencies, data inputs, and data outputs.
+Key: `(resource)`.
 
-Code Node Table (CNT) - Sample
-| resource | description | imports_from | imported_by | data_sources | data_targets | updated_at | update_n |
+| resource | description | imports_from | imported_by | data_inputs | data_targets | updated_at | update_n |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `scripts\clean_data.py` | Cleans the raw dataset for downstream analysis. | [`config\settings.py`] | [`notebooks\analysis.ipynb`] | [`data\raw.csv`] | [`data\clean.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
+| `build.py` | Cleans the raw dataset. | none | none | [`raw.csv`] | [`clean.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | Analyses the cleaned dataset. | none | none | [`clean.csv`] | [`silver_a.csv`, `silver_b.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
 
 
 ### CNT Field Rules:
-  - `resource`: is the path relative to project root of a file in the current folder
-    - is the record id. 
-    - Expressions like "this file's CNT record" unambiguously refer to the record in the CNT of the file's context node identified by the file's path
-    - In the context of context nodes, the term "resource" refers to a file paths relative to project root
-  - `description`: a summary description of the resource
-    - under 150 characters
-    - can be empty
-    - must be assigned a value based exclusively on resource content
-  - `imports_from`: is the list of resources of all and only the scripts or notebooks that are imported by the resource.
-    - is a male vertex coupled with CNT `imported_by`
-  - `imported_by`: is the list of resources of scripts or notebooks that import the resource
-    - is a female vertex coupled with CNT `imports_from`
-  - `data_sources`: is the list of all and only the data assets the resource consumes
-    - can list data files
-    - can list API documentation files
-    - is a male vertex coupled with DNT `readers`
-  - `data_targets`: is the list of all and only the data assets the resource writes to
-    - can list data files
-    - is a male vertex coupled with DNT `writers`
-  - `updated_at`: is the current timestamp at the time of record creation or update
-    - Does not refresh if the record update included only edits to the following fields:
-      - Metadata fields
-      - Record id
-      - Female vertexes
-  - `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
-    - Does not refresh if the record update included only edits to the following fields:
-      - Metadata fields
-      - Record id
-      - Female vertexes
+- `resource`: identifies a code file
+- `description`: a summary description of the resource
+  - under 150 characters
+  - can be empty
+  - must be assigned a value based exclusively on resource content
+- `imports_from`: is the list of resources of all and only the scripts or notebooks that are imported by the resource.
+  - is a compact male vertex coupled with CNT `imported_by`
+- `imported_by`: is the list of resources of scripts or notebooks that import the resource
+  - is a compact female vertex coupled with CNT `imports_from`
+- `data_inputs`: is the list of all and only the data assets the resource consumes
+  - can list data files
+  - can list API endpoint urls, download urls, scraping urls...
+- `data_targets`: is the list of all and only the data assets the resource writes to
+  - can list data files
+  - is a compact male vertex coupled with DNTul `writer`
+- `updated_at`: is the current timestamp at the time of record creation or update
+  - is a metadata field
+- `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
+  - is a metadata field
 
 
-# Data Node Table (DNT)
-Table description:
-Data files and external resources (like APIs) can be recorded in DNT to keep track of their relationship with code files.
+# Data Node Tables (DNTs)
+Data files can have DNT records.
 
-Data Node Table (DNT) - Sample
-| resource | writers | readers | type | endpoint |
-| --- | --- | --- | --- |  --- |
-| `data\source_1.csv` | [`config\settings.py`] | [`notebooks\analysis.ipynb`] | `table` | `self` |
+## DNT
+Key: `(resource)`.
 
-### DNT Field Rules:
-  - `resource`: a data asset that allows to read, store, or write data
-    - if type is table or map: resource is a path relative to project root of a data file in the current folder
-    - if type is API: resource is a path relative to project root of an API documentation file in the current folder
-    - resource is the record id
-    - Expressions like "this file's DNT record" unambiguously refer to the record in the DNT of the file's context node identified by the file's path
-    - In the context of context nodes, the term "resource" refers to a file paths relative to project root
-  - `readers`: the list of code files that can read data from the resource
-    - is a female vertex coupled with CNT `data_sources`
-  - `writers`: the list of code files that can write data to the resource
-    - is a female vertex coupled with CNT `data_targets`
-  - `type`: the resource can be:
-    - table: structured data
-    - map: semistructured data
-    - API (will only have readers)
-  - `endpoint`
-    - for type table or map: 'self'
-    - for type API: the endpoint URL
+| resource | metadata | description |
+| --- | --- | --- |
+| `raw.csv` | [`metadata_1.csv`,`metadata_2.csv`] | `raw customer data. Source: downloaded doc -> confidence: high` | 
+| `clean.csv` | [`meta_clean_1.csv`,`schema_1.csv`] | `cleaned customer data. Source: guess based on file name -> confidence: low` | 
 
+### DNT Field Rules
+- `resource`: a data file
+- `metadata`: the list of known metadata files relative to the resource
+- `description`: a summary description of the resource
+  - includes confidence and source of the description
+  - the resource content can be read to assign value to the description, up to 100 rows
+  - resource related known documentation or metadata files (can call for user confirmation)
+  - under 250 characters
 
-# Field types:
-  - Simple fields: if a field has no specified type, it's assumed to be a simple field
-  - Metadata fields: they describe events of resource content editing, rather than describing the resopurce content itself
-  - Record identity field, aka record id. An id field value:
-    - cannot be empty 
-    - cannot be null
-    - must be unique in the table
-    - there can be only one id field per table
-  - Vertex fields:
-    - Are a lists of file resources
-    - Vertexes can be empty strings
-    - When file inspection determines that a vertexes is an empty list, assign the vertex the value "none"
-    - Vertexes can't contain duplicates
-    - Vertexes cannot include the resource that identifies their own record
-    - Vertex fields can be coupled:
-      - As females, to a given male vertex field of a node table
-        - Upon record creation, female vertexes initialize to empty string
-        - Has to be coupled to one and only one male vertex
-        - Female vertexes are reciprocal indexes derived from males
-      - As males, relative to a given female vertex field of a node table
-        - Has to be coupled to one and only one female vertex
-        - Males are authoritative and are assigned values based on resource code exclusively
+## DNTul
+DNTul is the DNT recording the data file upstream lineage and processing.
+Each row records which writer used which direct source to produce this resource; therefore, one data file can have multiple DNTul records.
+Key: `(resource, writer, data_source)`.
+
+| resource | writer | writer_type | data_source | source_type |
+| --- | --- | --- | --- | --- |
+| `raw.csv` | Aldo Mulone | human analyst | `https://example.org/raw.csv` | download_url |
+| `clean.csv` | `build.py` | code file | `raw.csv` | repository_file |
+
+### DNTul Field Rules:
+- `resource`: identifies a data file
+- `writer`: the agent, code file, or person directly writing to the resource. It is assigned value differently depending on the nature of the writer:
+  - initialized to 'unknown' if a writer cannot be attributed
+  - code file -> `writer` is a prolific female vertex coupled with CNT `data_targets`
+  - agent -> agent name
+  - skill -> skill name
+  - human -> personal name, with fallback on 'User'
+  - if writer is not a code file -> writer can be attributed using: 
+    - session context at the time of record writing, if it's the same session in which the resource has been created or edited
+    - human suggestion (if no automated option is available, or for confirmation)
+- `writer_type` = 'code file' | 'agent' | 'agent skill' | 'human'. If another kind is needed, state it explicitly rather than misclassifying it.
+  - specifiers: each writer type can be concatenated to one or more of its specifiers if known
+    - `code file`: python script, sql script, notebook... 
+    - `agent`: 'codex', 'claude'...
+    - `human`: use the human's role, like 'data engineer'
+- `data_source`: the data source (or grouped data sources) the writer has directly consumed to produce the data file.
+  - It is assigned value differently depending on the nature of the source:
+    - API call  -> endpoint url
+    - Download  -> download page url
+    - Scrape    -> grouped data sources: the longest common starting string of all scraped pages urls; it must contain at least the domain; group of pages with distinct domains will constitute different records in the DNTul
+    - data file in repository -> resource -> `data_source` is a male vertex coupled with DNTdl `data_sink`
+    - Synthetic -> 'none'
+  - If writer is:
+    - a code file -> data source has to be determined based exclusively on writer's code content
+    - not a code file or undetermined -> data source can be retrieved from: 
+      - session context at the time of record writing, if it's the same session in which the resource has been written to
+      - resource related known documentation or metadata files
+      - skill specifications
+      - human suggestion (if no automated option is available, or for confirmation)
+      - if no data source can be determined, assing 'unknown'
+- `source_type` = 'repository_file' | 'download_url' | 'api_endpoint' | 'scraped_pages_group' | 'synthetic'. If another kind is needed, state it explicitly rather than misclassifying it.
+
+## DNTdl
+DNTdl is the DNT recording the data file downstream lineage and processing.
+Each row records the downstream data dependency of the resource.
+Key: `(resource, data_sink)`.
+
+| resource | data_sink |
+| --- | --- |
+| `raw.csv` | `clean.csv` |
+| `raw.csv` | `data_quality.csv` |
+| `clean.csv` | `silver_a.csv` |
+| `clean.csv` | `silver_b.csv` |
+
+### DNTdl Field Rules:
+- `resource`: identifies a data file
+- `data_sink`: the resource is a data source to the data_sink through a DNTul writer of data_sink
+  - is a prolific female vertex coupled with DNTul `data_source`
+  - is assgned empty upon initialization
