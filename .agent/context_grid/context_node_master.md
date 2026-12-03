@@ -40,26 +40,46 @@ Each folder has at most one context node, storing metadata about files in that f
     - One vertex can be both male and female
 
 
-# Code Node Table (CNT)
-Code files can have CNT records describing their code dependencies, data inputs, and data outputs.
+# Code Node Tables (CNTs)
+Code files can have CNT records.
+
+## CNTf
+CNTf records describe a code file dependencies and functionality.
 Key: `(resource)`.
 
-| resource | description | imports_from | imported_by | data_inputs | data_targets | updated_at | update_n |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `build.py` | Cleans the raw dataset. | none | none | [`raw.csv`] | [`clean.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
-| `report.ipynb` | Analyses the cleaned dataset. | none | none | [`clean.csv`] | [`silver_a.csv`, `silver_b.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
+| resource | description | imports_from | imported_by | updated_at | update_n |
+| --- | --- | --- | --- | --- | --- |
+| `build.py` | Cleans the raw dataset. | none | none | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | Analyses the cleaned dataset. | none | none | `2026-10-08T08:34:00+02:00` | 1 |
 
 
-### CNT Field Rules:
+### CNTf Field Rules:
 - `resource`: identifies a code file
 - `description`: a summary description of the resource
   - under 150 characters
   - can be empty
   - must be assigned a value based exclusively on resource content
 - `imports_from`: is the list of resources of all and only the scripts or notebooks that are imported by the resource.
-  - is a compact male vertex coupled with CNT `imported_by`
+  - is a compact male vertex coupled with CNTf `imported_by`
 - `imported_by`: is the list of resources of scripts or notebooks that import the resource
-  - is a compact female vertex coupled with CNT `imports_from`
+  - is a compact female vertex coupled with CNTf `imports_from`
+- `updated_at`: is the current timestamp at the time of record creation or update
+  - is a metadata field
+- `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
+  - is a metadata field
+
+## CNTio
+CNTio records describe a code file data input and data output.
+Key: `(resource, data_input, data_target)`.
+
+| resource | data_inputs | data_targets | updated_at | update_n |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `build.py` | [`raw.csv`] | [`clean.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | [`clean.csv`] | [`silver_a.csv`, `silver_b.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
+
+
+### CNTio Field Rules:
+- `resource`: identifies a code file
 - `data_inputs`: is the list of all and only the data assets the resource consumes
   - can list data files
   - can list API endpoint urls, download urls, scraping urls...
@@ -70,7 +90,6 @@ Key: `(resource)`.
   - is a metadata field
 - `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
   - is a metadata field
-
 
 # Data Node Tables (DNTs)
 Data files can have DNT records.

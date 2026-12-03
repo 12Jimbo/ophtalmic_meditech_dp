@@ -33,6 +33,8 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
         - Refresh the timestamp of last master commit in context_node.md
       If there is no NT, just create an empty schema according to the context node master.
     - Create or update the record for file_x in the NT of context_node.md
+    - If file_x has changes and is a code file, update the DNTul records where file_x is a writer:
+        - 
 
 - Whenever you create a context_node.md file in folder_x, use context_node_master as template:
     - Copy from template only table schemas and table titles
@@ -42,7 +44,6 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
     - Read file_x and it's context node NT
     - Assign a value to each field in the file_x record, as prescribed by the field rules
     
-
 - Whenever you delete the NT record of file_x in a context_node.md:
     - For each male vertex in file_x record, for each file_y path in the male vertex, cut the edge from file_x to file_y on the male vertex
     - Remove file_x NT record
@@ -57,8 +58,8 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
 ------------------------------------------------------------------------------------------------------
 
 After node processing has executed for each file_x, call the context edge manager and pass it for edge processing:
- - created_records_list: the list of resources for which a NT record was created during the present process: 
- - updated_ids_list: the list of resources for which the NT record id was updated during the present process: 
+ - created_records_list: the list of resources for which a NT record was created during the present process
+ - updated_ids_list: the list of resources for which the NT record id was updated during the present process
  - updated_males_list: the list of resources for which NT record male vertexes were updated during the present process. For each male vertex, provide the sublists:
     - Of resources that were added to the vertex
     - Of resources taht were removed from the present vertex
