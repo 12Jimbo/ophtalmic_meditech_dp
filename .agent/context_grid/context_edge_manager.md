@@ -38,20 +38,24 @@ Callable Commands
     - If file_y does not have a node record, create it. Override the record creation process described in the context node manager: initialize to empty string all fields except for key components. Then move to the step below after initialization.
     - If assumptions are met:
         - if the female is compact: file_x path is added to the female, unless already present
-        - if the female is prolific: file_x path is recorded to the female #### KEY CONSIDERATION??
+        - if the female is prolific: file_x path is recorded to the female in one row for each generated key
+            - the female vertex definition should specify how to generate keys
+            - do not duplicate pre-existing records
 - Cut the edge from file_x to file_y on field_z:
     - If assumptions are met:  
         - if the female is compact: file_x path is removed from the female, if present
-        - if the female is prolific: file_x path is removed from the female #### KEY CONSIDERATION??
+        - if the female is prolific: all rows recording of file_x path in the female are removed
 - Regrow the edge from file_x to file_y on field_z:
     - The instruction assumes that file_x old path is listed in the female, but file_x new path is not
     - If assumptions are met:
         - cut the edge from file_x to file_y on field_z using the old file_x path
-        - grow the edge from file_x to file_y on field_z using the new file_x path
+        - grow the edge from file_x to file_y on field_z using the new filec_x path
 - Cut the pending edge in field_z of file_y left by file_x:
     - Assumes field_z is a female vertex that includes file_x path
     - Assumes there is no edge from file_x to file_y on the male
-    - If assumptions are met, remove file_x from the female
+    - If assumptions are met:
+        - if the female is compact, remove file_x from the female
+        - if the female is prolific, remove all rows recording file_x in the female
 
 
 
@@ -62,7 +66,7 @@ EGE PROCESSING
 
 - Whenever you add a first resource to a vertex, if the vertex evaluates to none:
     - if the vertex is compact: replace none with a list that includes resource as only element
-    - if the vertex is prolific: replace none with the resource (???????)
+    - if the vertex is prolific, it can be assumed it won't take none as value; if it does, notify the user and ask how to behave.
 
 - For each resource in created_records_list:
     - For each male vertex, for each file_y path in it, grow the edge from file_x to file_y on the male vertex
@@ -71,7 +75,8 @@ EGE PROCESSING
     - For each male vertex, for each file_y path in it, regrow the edge from file_x to file_y on the male vertex
     - For each female vertex and its coupled male vertex, for each file_y path in the female vertex:
         - Take note of the list of resources in the female vertex
-        - Assign the value "none" to the female vertex
+        - If the female is compact, assign the value "none" to the female vertex
+        - If the female is prolific, remove all records of resource
         - For each file_y path in the noted resources, grow the edge from file_y to file_x on the male vertex
     - For each male vertex and its coupled female, for each file_y path removed from a male vertex, cut the pending edge in female of file_y left by the resource's old id
 

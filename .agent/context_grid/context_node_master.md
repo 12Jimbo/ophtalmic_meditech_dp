@@ -23,10 +23,11 @@ Each folder has at most one context node, storing metadata about files in that f
 - Vertex fields:
   - vertex elements can include: resources; URLs
   - Can be compact: a list of elements
+      - Compact vertexes can be empty lists
       - Compact vertexes can be empty strings
       - Compact vertexes can't contain duplicates
   - Can be prolific: a single resource that can be recorded in more than one row
-      - 
+      - Compact vertexes can be empty strings
   - Vertexes cannot include the resource that identifies their own record
   - Vertex fields can be coupled:
     - As females, to a given male vertex field of a node table
@@ -105,7 +106,8 @@ Key: `(resource, writer, data_source)`.
 - `resource`: identifies a data file
 - `writer`: the agent, code file, or person directly writing to the resource. It is assigned value differently depending on the nature of the writer:
   - initialized to 'unknown' if a writer cannot be attributed
-  - code file -> `writer` is a prolific female vertex coupled with CNT `data_targets`
+  - code file -> `writer` is a prolific female vertex coupled with CNT `data_targets`.
+              -> generated keys: all `(resource, writer, data_source)` triplets where writer is consuming data_source to write on resource; key generation can be based exclusively on the writer's content.
   - agent -> agent name
   - skill -> skill name
   - human -> personal name, with fallback on 'User'
@@ -150,4 +152,5 @@ Key: `(resource, data_sink)`.
 - `resource`: identifies a data file
 - `data_sink`: the resource is a data source to the data_sink through a DNTul writer of data_sink
   - is a prolific female vertex coupled with DNTul `data_source`
+  - generated keys: `(resource, data_sink)` = `(data_source, resource)` resource paired with data_source in DNTul
   - is assgned empty upon initialization
