@@ -8,9 +8,13 @@ The "current folder" is the folder containing the instantiated context node.
 Each folder has at most one context node, storing metadata about files in that folder.
 - `resource` identifies a file by its repository-relative path
 - a resource's context node is the context node in the resource's path, if it exists
+- Context tables, aka CT, are tables written in context nodes
+  - Each CT must have a `resource` field: each CT record relates to a resource
+  - The `resource` field cannot be null
+- resource_x CT_x bundle is the subtable of CT_x where `resource` = resource_x
 - Keys: each table declares exactly one key, which may be composed of multiple fields. The key:
-  - cannot have null or empty components unless otherwise specified
-  - must be unique within the table
+  - Must have the `resource` field as a key component
+  - Must be unique within the table
   - conflicting descriptions for one key require resolution
 
 ## Field types:
@@ -26,8 +30,7 @@ Each folder has at most one context node, storing metadata about files in that f
       - Compact vertexes can be empty lists
       - Compact vertexes can be empty strings
       - Compact vertexes can't contain duplicates
-  - Can be prolific: a single resource that can be recorded in more than one row
-      - Compact vertexes can be empty strings
+  - Can be prolific: a single element that can be recorded in more than one row
   - Vertexes cannot include the resource that identifies their own record
   - Vertex fields can be coupled:
     - As females, to a given male vertex field of a node table
@@ -38,13 +41,14 @@ Each folder has at most one context node, storing metadata about files in that f
       - Has to be coupled to one and only one female vertex
       - Males are authoritative and are assigned values based on resource content exclusively
     - One vertex can be both male and female
+    - Male-Female coupling chains cannot form feedback loops
 
 
 # Code Node Tables (CNTs)
 Code files can have CNT records.
 
-## CNTf
-CNTf records describe a code file dependencies and functionality.
+## CNT
+CNT records describe a code file dependencies and functionality.
 Key: `(resource)`.
 
 | resource | description | imports_from | imported_by | updated_at | update_n |
@@ -53,16 +57,16 @@ Key: `(resource)`.
 | `report.ipynb` | Analyses the cleaned dataset. | none | none | `2026-10-08T08:34:00+02:00` | 1 |
 
 
-### CNTf Field Rules:
+### CNT Field Rules:
 - `resource`: identifies a code file
 - `description`: a summary description of the resource
   - under 150 characters
   - can be empty
   - must be assigned a value based exclusively on resource content
 - `imports_from`: is the list of resources of all and only the scripts or notebooks that are imported by the resource.
-  - is a compact male vertex coupled with CNTf `imported_by`
+  - is a compact male vertex coupled with CNT `imported_by`
 - `imported_by`: is the list of resources of scripts or notebooks that import the resource
-  - is a compact female vertex coupled with CNTf `imports_from`
+  - is a compact female vertex coupled with CNT `imports_from`
 - `updated_at`: is the current timestamp at the time of record creation or update
   - is a metadata field
 - `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
@@ -71,7 +75,9 @@ Key: `(resource)`.
 ## CNTio
 CNTio records describe a code file data input and data output.
 Key: `(resource, data_input, data_output)`.
-A data pair is a data_input - data_output pair where the resource consumes the data input to write to the data output. For each CNTf resource, the CNTio table will have a record for ach data pair. 
+A data pair is a data_input - data_output pair where the resource consumes the data input to write to the data output. For each CNT resource, the CNTio table will have exactely one record for each data pair. So upon updating, for each resource:
+- Add records for parirs that dont' have a record
+- Remove records that don't have a pair
 
 | resource | data_input | data_output | updated_at | update_n |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -86,7 +92,7 @@ A data pair is a data_input - data_output pair where the resource consumes the d
   - can be an API endpoint url, download url, scraping url...
 - `data_output`: a the data assets the resource writes to by consuming the data_input in the same CNTio record
   - can be a data file resource
-  - is a compact male vertex coupled with DNTul `writer`
+  - is a prolific male vertex coupled with DNTul `writer`
 - `updated_at`: is the current timestamp at the time of record creation or update
   - is a metadata field
 - `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
@@ -141,11 +147,12 @@ Key: `(resource, writer, data_source)`.
     - `agent`: 'codex', 'claude'...
     - `human`: use the human's role, like 'data engineer'
 - `data_source`: the data source (or grouped data sources) the writer has directly consumed to produce the data file.
+  - `data_source` is a male vertex coupled with DNTdl `data_sink`
   - It is assigned value differently depending on the nature of the source:
     - API call  -> endpoint url
     - Download  -> download page url
     - Scrape    -> grouped data sources: the longest common starting string of all scraped pages urls; it must contain at least the domain; group of pages with distinct domains will constitute different records in the DNTul
-    - data file in repository -> resource -> `data_source` is a male vertex coupled with DNTdl `data_sink`
+    - data file in repository -> resource
     - Synthetic -> 'none'
   - If writer is:
     - a code file -> data source has to be determined based exclusively on writer's code content
@@ -160,18 +167,21 @@ Key: `(resource, writer, data_source)`.
 ## DNTdl
 DNTdl is the DNT recording the data file downstream lineage and processing.
 Each row records the downstream data dependency of the resource.
-Key: `(resource, data_sink)`.
+Key: `(resource, reader, data_sink)`.
 
-| resource | data_sink |
-| --- | --- |
-| `raw.csv` | `clean.csv` |
-| `raw.csv` | `data_quality.csv` |
-| `clean.csv` | `silver_a.csv` |
-| `clean.csv` | `silver_b.csv` |
+| resource | reader | reader_type | data_sink |
+| --- | --- | --- |
+| `raw.csv` | `build.py` | `clean.csv` |
+| `raw.csv` | `build.py` | `data_quality.csv` |
+| `clean.csv` | `clean.py` | `silver_a.csv` |
+| `clean.csv` | `refurbish.py` | `silver_b.csv` |
 
 ### DNTdl Field Rules:
 - `resource`: identifies a data file
+- `reader`: the code file consuming the resource to write to the data sink
 - `data_sink`: the resource is a data source to the data_sink through a DNTul writer of data_sink
   - is a prolific female vertex coupled with DNTul `data_source`
-  - generated keys: `(resource, data_sink)` = `(data_source, resource)` resource paired with data_source in DNTul
+  - generated keys: `(resource = DNTul.data_source, reader = DNTul.writer, data_sink = DNTul.resource)` IF writer is a code file
   - is assgned empty upon initialization
+  - note the `writer_type` recorded for reader = DNTul.writer
+- `reader_type`: DNTul `writer_type` noted above  

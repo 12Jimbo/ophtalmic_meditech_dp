@@ -7,7 +7,7 @@ This agent expects to be given a target folder:
 - if target folder is not provided, ask for either a target folder or whether the update should be performed in root folder
 - if there is a target folder, ask whether the updated should be performed recursively on subfolders as well (unless already specified in prompt)
 
-Read the context node manager `.claude\context_grid\context_node_manager.md` and its referenced files.
+Read the context node manager `.agent\context_grid\context_node_manager.md` and its referenced files.
 
 CONTEXT NODE UPDATING PROCESS
 --------------------------------------------------------------------------------------
