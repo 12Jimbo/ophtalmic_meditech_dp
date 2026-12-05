@@ -70,9 +70,10 @@ Key: `(resource)`.
 
 ## CNTio
 CNTio records describe a code file data input and data output.
-Key: `(resource, data_input, data_target)`.
+Key: `(resource, data_input, data_output)`.
+A data pair is a data_input - data_output pair where the resource consumes the data input to write to the data output. For each CNTf resource, the CNTio table will have a record for ach data pair. 
 
-| resource | data_inputs | data_targets | updated_at | update_n |
+| resource | data_input | data_output | updated_at | update_n |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `build.py` | [`raw.csv`] | [`clean.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
 | `report.ipynb` | [`clean.csv`] | [`silver_a.csv`, `silver_b.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
@@ -80,11 +81,11 @@ Key: `(resource, data_input, data_target)`.
 
 ### CNTio Field Rules:
 - `resource`: identifies a code file
-- `data_inputs`: is the list of all and only the data assets the resource consumes
-  - can list data files
-  - can list API endpoint urls, download urls, scraping urls...
-- `data_targets`: is the list of all and only the data assets the resource writes to
-  - can list data files
+- `data_input`: a data assets the resource consumes
+  - can be a data file resource
+  - can be an API endpoint url, download url, scraping url...
+- `data_output`: a the data assets the resource writes to by consuming the data_input in the same CNTio record
+  - can be a data file resource
   - is a compact male vertex coupled with DNTul `writer`
 - `updated_at`: is the current timestamp at the time of record creation or update
   - is a metadata field
@@ -125,8 +126,9 @@ Key: `(resource, writer, data_source)`.
 - `resource`: identifies a data file
 - `writer`: the agent, code file, or person directly writing to the resource. It is assigned value differently depending on the nature of the writer:
   - initialized to 'unknown' if a writer cannot be attributed
-  - code file -> `writer` is a prolific female vertex coupled with CNT `data_targets`.
-              -> generated keys: all `(resource, writer, data_source)` triplets where writer is consuming data_source to write on resource; key generation can be based exclusively on the writer's content.
+  - code file -> `writer` is a prolific female vertex coupled with CNTio `data_output`.
+              -> generated keys: one for each CNTio record of writer, as:
+                 `(resource, writer = CNTio.resource, data_source = CNTio.data_input)` IF resource == CNTio.data_output
   - agent -> agent name
   - skill -> skill name
   - human -> personal name, with fallback on 'User'
