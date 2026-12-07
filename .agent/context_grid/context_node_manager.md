@@ -27,7 +27,7 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
         - Delete all file_x records in the current NT, if any
         - Stop processing for file_x in the current NT
     - If file_x has been moved from folder_z to folder_x:
-        - If file_x has a NT record in folder_z context node, delete its NT record   
+        - Delete all file_x NT records in folder_z, if any   
     - If no context_node.md file exists in folder_x, create it
     - Read the context_node_master.md field rules to inform how you assign values each field in the following process
     - Update the NT schema, if it does not match the fields described in the context node master:
@@ -45,10 +45,9 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
     - Read file_x and it's context node NT
     - Assign a value to each field in the file_x record, as prescribed by the field rules
     
-- Whenever you delete the NT record of file_x in a context_node.md:
+- Whenever you delete an NT record of a resource in a context_node.md:
     <!-- edge deletion needs to operate in place and cannot be delegated to edge manager -->
-    - For each male vertex in file_x record, for each file_y path in the male vertex, cut the edge from file_x to file_y on the male vertex
-    - Remove all file_x NT records
+    - For each male vertex in the record, for each file_y path in the male vertex, cut the edge from file_x to file_y on the male vertex
 
 - Whenever you update the NT record of file_x in the NT of a context_node.md:
     - Keep in memory the old version of the NT record for the duration of the session
@@ -60,6 +59,6 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
 ------------------------------------------------------------------------------------------------------
 
 After node processing has executed for each file_x resource, and each target NT, call the context edge manager and pass it for edge processing:
- - created_resources_list: the list of resources created during node processing, each paired with the list of (NT table, record key) pairs of records created for the resource.
- - updated_resources_list: the list of resources updated during node processing, each paired with the list of (NT table, record key) pairs of records updated for the resource.
+ - updated_records_list: the list of resource CT bundles that gained or lost records during node processing
+ - updated_paths_list: the list of resources CT bundles for which the `resource` value updated during node processing.
  - updated_compact_males_list: the list of (NT table, record key, list of (compact male vertex name, [added list], [removed list])) tuples of records for which compact male vertexes were updated during the present process. The list cannot have duplicated NT tbale - record key pairs (since the male is compact).
