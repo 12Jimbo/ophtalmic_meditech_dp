@@ -6,18 +6,18 @@ The "current folder" is the folder containing the instantiated context node.
 
 # Context Node
 Each folder has at most one context node, storing metadata about files in that folder.
-- `resource` identifies either:
-  - a file by its repository-relative path
-  - a url
+- `*resource` can identify:
+  - code resource: a code file by its repository-relative path
+  - data resource: a data file by its repository-relative path OR a url (API endpoint url, download url, scraping url...)
 - a resource's context node is the context node in the resource's path, if it exists
 - Context tables, aka CT, are tables written in context nodes
-  - Each CT must have a `*_resource` field: each CT record relates to a resource
-  - The `resource` field cannot be null
+  - Each CT must have a `*resource` field: each CT record relates to a resource
+  - The `*resource` field cannot be null
 - a bundle in CTx is a subset of rows of CTx
-- resource_x CT_x bundle is the CT_x bundle where `resource` = resource_x
+- resource_x CT_x bundle is the CT_x bundle where `*resource` = resource_x
   - a bundle is represented as a triplet (resource_x, CT_x, list of record keys)
 - Keys: each table declares exactly one key, which may be composed of multiple fields. The key:
-  - Must have the `resource` field as a key component
+  - Must have the `*resource` field as a key component
   - Must be unique within the table
   - conflicting descriptions for one key require resolution
 
@@ -28,37 +28,18 @@ Each folder has at most one context node, storing metadata about files in that f
     - Metadata fields
     - Any component of a key field
     - Female vertexes
-- Record pointer to a target vertex includes:
-      - a target context node path; or, equivalently, a resource file path from which the context node path can be derived
-      - a taget NT
-      - a static or generated NT key for the target records
-      - an end vertex name
-- Vertex fields: fields recording comma separated lists of record pointers
-  - a vertex is a start if it provides in its definition:
-    - a record pointer to a target vertex
-    - a protocol to manage the cases where:
-      - the pointer key is present in target table
-      - the pointer key is absent in target table
-    - a protocol to generate, assign, or edit the target record fields left unspecified by the pointer
-
-
-  
-  Can be compact: a list of elements
-      - Compact vertexes can be empty lists
-      - Compact vertexes can be empty strings
-      - Compact vertexes can't contain duplicates
-  - Can be prolific: a single element that can be recorded in more than one row
-  - Vertexes cannot include the resource that identifies their own record
-  - Vertex fields can be coupled:
-    - As females, to a given male vertex field of a node table
-      - Upon record creation, female vertexes initialize to empty string
-      - Has to be coupled to one and only one male vertex
-      - Female vertexes are reciprocal indexes derived from males
-    - As males, relative to a given female vertex field of a node table
-      - Has to be coupled to one and only one female vertex
-      - Males are authoritative and are assigned values based on resource content exclusively
-    - One vertex can be both male and female
-    - Male-Female coupling chains cannot form feedback loops
+- Record pointers to a target vertex include the following fields:
+    - a target context node path
+    - a taget NT
+    - a target record key
+- Vertex fields record comma separated lists of record pointers
+  - if a vertex is an end vertex, its value can be recorded in a pointer's dedicated field; end vertexes initialize to empty unless otherwise stated in their definition
+  - if a vertex is a satart vertex, its definition must include:
+    - how to populate a comma separated list of record pointers
+    - a coupled end vertex in target NT
+    - a definition of edge between two vertexes
+    - an edge growth protocol
+    - an edge cutting protocol
 
 
 # Code Node Tables (CNTs)
@@ -80,10 +61,26 @@ Key: `(resource)`.
   - under 150 characters
   - can be empty
   - must be assigned a value based exclusively on resource content
-- `imports_from`: is the list of resources of all and only the scripts or notebooks that are imported by the resource.
-  - is a compact male vertex coupled with CNT `imported_by`
-- `imported_by`: is the list of resources of scripts or notebooks that import the resource
-  - is a compact female vertex coupled with CNT `imports_from`
+- `imports_from`: represents the list of code files imported by `code_resource`. It is a start vertex listing pointers to the imported code files NT records:
+    - listed pointers are derived from each imported code file:
+      - target path: imported code folder path
+      - target table: CNT
+      - target key: imported code file derived `code_resource` value
+    - coupled end vertex: `imported_by`
+    - An edge exists of vertexes CNT_1.record_x.`imports_from` and CNT_2.record_y.`imported_by` if both are met:
+      - CNT_1.record_x.`imports_from` includes a pointer to CNT_2.record_y
+      - CNT_2.record_y.`imported_by`  includes a pointer to CNT_1.record_x
+    - Edge growth from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by`, for a listed pointer: 
+      - If the target does not have a record for the target key, create it according to CNT rules applied to the imported `code_resource`
+      - If target has a record for the target key, add a pointer to CNT_1.`code_resource` to CNT2.`imported_by` unless already listed
+      - If 'none' is listed in target and is not the only element, remove it from the list
+      - Verify that an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by` exists
+    - Cutting an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by`, for a listed pointer, if it exists:
+      - remove the pointer to CNT_1.record_x from CNT2.`imported_by`
+      - remove the pointer to CNT_2.record_y from CNT1.`imports_from`
+      - if CNT_2.record_y.`imported_by` is empty, assign it the value 'none'
+      - Verify that an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by` does not exist
+- `imported_by`: is the end vertex of CNT `imports_from`, and it lists code resources that import the current record `code_resource` 
 - `updated_at`: is the current timestamp at the time of record creation or update
   - is a metadata field
 - `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
@@ -91,11 +88,11 @@ Key: `(resource)`.
 
 ## CNTio
 A CNTio record identifies a data stream within the processing logic of a code file. A stream is identified by a data input the resource consumes to produce a data output.
-Key: `(resource, data_input, data_output)`.
+Key: `(code_resource, data_input, data_output)`.
 CNTio must have exactely one record for each identifiable stream in each CNT resource.
 The CNTio resource flow of code_resource_x is the set of all CNTio records where `code_resource` = code_resource_x.
 
-| resource | data_input | data_output | updated_at | update_n |
+| code_resource | data_input | data_output | updated_at | update_n |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `build.py` | [`raw.csv`] | [`clean.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
 | `report.ipynb` | [`clean.csv`] | [`silver_a.csv`, `silver_b.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
@@ -103,12 +100,27 @@ The CNTio resource flow of code_resource_x is the set of all CNTio records where
 
 ### CNTio Field Rules:
 - `code_resource`: identifies a code file
-- `data_input`: a data assets the resource consumes
-  - can be a data file resource
-  - can be an API endpoint url, download url, scraping url...
-- `data_output`: a the data assets the resource writes to by consuming the data_input in the same CNTio record
-  - can be a data file resource
-  - is a prolific male vertex coupled with DNTul `writer`
+- `data_input`: a data resource that `code_resource` consumes to write to `data_output`
+- `data_output`: represents a data resource that `code_resource` writes to, by consuming the `data_input` in the current record. It is a start vertex listing a single pointer to a data resource record:
+    - pointers list:
+      - only one value per record can be listed
+      - target path: data output folder path
+      - target table: DNTup
+      - target key: DNTup.`(data_resource, writer, data_source)` = CNTio.`(data_output, code_resource, data_input)`
+    - coupled end vertex: `writer`
+    - An edge exists of vertexes CNTio.record_x.`data_output` and DNTup.record_y.`writer` if both are met:
+      - CNTio.record_x.`data_output` includes a pointer to DNTup.record_y
+      - DNTup.record_y.`writer`      includes a pointer to CNTio.record_x
+    - Edge growth from a CNTio record to a DNTup record:
+      If the generated key is absent in target table:
+      - create a new record using the generated key
+      - assign value to remaining DNTup fields according to DNTup field rules
+      Else, continue
+      - Verify that the generated edge exists
+    - Cutting an edge from CNTio record_x to DNTup record_y, if it exists:
+      - Delete record_y
+      - Note: edge cutting is presumably followed by either deletion of record_x, or editing of record_x and edge regrowth
+      - Verify that the cut edge does not exist
 - `updated_at`: is the current timestamp at the time of record creation or update
   - is a metadata field
 - `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
