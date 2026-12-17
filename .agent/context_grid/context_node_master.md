@@ -1,8 +1,11 @@
 
-MASTER CONTEXT NODE
+# MASTER CONTEXT NODE
 This document defines the table schemas and field rules for context_node.md files, aka context nodes.
-The "current folder" is the folder containing the instantiated context node.
+The "current folder" is the folder containing the instantiated context node. 
 
+# Nodes and Edges
+Context nodes can contain references to each others, thus formin edges between nodes. Edges are meant to ease navigation from node to node, thus forming a context node grid.
+Detailed rules for edge generation and managment are in the edge manager: `.agent\context_grid\context_edge_manager.md`.
 
 # Context Node
 Each folder has at most one context node, storing metadata about files in that folder.
@@ -27,19 +30,26 @@ Each folder has at most one context node, storing metadata about files in that f
   - Metadata fields not refresh if the record update included only edits to the following fields, unless otherwise stated in the field definition:
     - Metadata fields
     - Any component of a key field
-    - Female vertexes
-- Record pointers to a target vertex include the following fields:
-    - a target context node path
+    - end vertexes
+- Record pointers to a target end vertex include the following fields:
+    - a target resource
     - a taget NT
     - a target record key
 - Vertex fields record comma separated lists of record pointers
-  - if a vertex is an end vertex, its value can be recorded in a pointer's dedicated field; end vertexes initialize to empty unless otherwise stated in their definition
-  - if a vertex is a satart vertex, its definition must include:
+  - end vertexes
+    - end vertexes initialize to empty unless otherwise stated in their definition
+    - an end vertex must be defined as coupled to a start vertex
+  - satart vertexes
+    its definition must include:
     - how to populate a comma separated list of record pointers
     - a coupled end vertex in target NT
     - a definition of edge between two vertexes
-    - an edge growth protocol
-    - an edge cutting protocol
+    - protocols in the edge manager for:
+      - edge growth
+      - edge cutting
+      - record creation
+      - adding, removing, or editing a pointer in the vertex
+      - record deletion
 
 
 # Code Node Tables (CNTs)
@@ -47,7 +57,7 @@ Code files can have CNT records.
 
 ## CNT
 CNT records describe a code file dependencies and functionality.
-Key: `(resource)`.
+Key: `(code_resource)`.
 
 | code_resource | description | imports_from | imported_by | updated_at | update_n |
 | --- | --- | --- | --- | --- | --- |
@@ -63,23 +73,13 @@ Key: `(resource)`.
   - must be assigned a value based exclusively on resource content
 - `imports_from`: represents the list of code files imported by `code_resource`. It is a start vertex listing pointers to the imported code files NT records:
     - listed pointers are derived from each imported code file:
-      - target path: imported code folder path
+      - target path: imported code resource
       - target table: CNT
       - target key: imported code file derived `code_resource` value
     - coupled end vertex: `imported_by`
     - An edge exists of vertexes CNT_1.record_x.`imports_from` and CNT_2.record_y.`imported_by` if both are met:
       - CNT_1.record_x.`imports_from` includes a pointer to CNT_2.record_y
       - CNT_2.record_y.`imported_by`  includes a pointer to CNT_1.record_x
-    - Edge growth from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by`, for a listed pointer: 
-      - If the target does not have a record for the target key, create it according to CNT rules applied to the imported `code_resource`
-      - If target has a record for the target key, add a pointer to CNT_1.`code_resource` to CNT2.`imported_by` unless already listed
-      - If 'none' is listed in target and is not the only element, remove it from the list
-      - Verify that an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by` exists
-    - Cutting an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by`, for a listed pointer, if it exists:
-      - remove the pointer to CNT_1.record_x from CNT2.`imported_by`
-      - remove the pointer to CNT_2.record_y from CNT1.`imports_from`
-      - if CNT_2.record_y.`imported_by` is empty, assign it the value 'none'
-      - Verify that an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by` does not exist
 - `imported_by`: is the end vertex of CNT `imports_from`, and it lists code resources that import the current record `code_resource` 
 - `updated_at`: is the current timestamp at the time of record creation or update
   - is a metadata field
@@ -88,7 +88,7 @@ Key: `(resource)`.
 
 ## CNTio
 A CNTio record identifies a data stream within the processing logic of a code file. A stream is identified by a data input the resource consumes to produce a data output.
-Key: `(code_resource, data_input, data_output)`.
+Key: `(code_resource, data_input, data_output.resource)`.
 CNTio must have exactely one record for each identifiable stream in each CNT resource.
 The CNTio resource flow of code_resource_x is the set of all CNTio records where `code_resource` = code_resource_x.
 
@@ -102,25 +102,18 @@ The CNTio resource flow of code_resource_x is the set of all CNTio records where
 - `code_resource`: identifies a code file
 - `data_input`: a data resource that `code_resource` consumes to write to `data_output`
 - `data_output`: represents a data resource that `code_resource` writes to, by consuming the `data_input` in the current record. It is a start vertex listing a single pointer to a data resource record:
-    - pointers list:
-      - only one value per record can be listed
-      - target path: data output folder path
-      - target table: DNTup
-      - target key: DNTup.`(data_resource, writer, data_source)` = CNTio.`(data_output, code_resource, data_input)`
-    - coupled end vertex: `writer`
-    - An edge exists of vertexes CNTio.record_x.`data_output` and DNTup.record_y.`writer` if both are met:
-      - CNTio.record_x.`data_output` includes a pointer to DNTup.record_y
-      - DNTup.record_y.`writer`      includes a pointer to CNTio.record_x
-    - Edge growth from a CNTio record to a DNTup record:
-      If the generated key is absent in target table:
-      - create a new record using the generated key
-      - assign value to remaining DNTup fields according to DNTup field rules
-      Else, continue
-      - Verify that the generated edge exists
-    - Cutting an edge from CNTio record_x to DNTup record_y, if it exists:
-      - Delete record_y
-      - Note: edge cutting is presumably followed by either deletion of record_x, or editing of record_x and edge regrowth
-      - Verify that the cut edge does not exist
+  - pointers list:
+    - only one value per record can be listed
+    - target path: data output resource
+    - target table: DNTup
+    - target key:
+      DNTup.data_resource =CNTio.data_output.resource
+      DNTup.writer = CNTio.(code resource, CNTio, current record key)
+      DNTup.data_source = CNTio.data_input
+  - coupled end vertex: `writer`
+  - An edge exists of vertexes CNTio.record_x.`data_output` and DNTup.record_y.`writer` if both ends are met:
+    - CNTio.record_x.`data_output` includes a pointer to DNTup.record_y
+    - DNTup.record_y.`writer`      includes a pointer to CNTio.record_x
 - `updated_at`: is the current timestamp at the time of record creation or update
   - is a metadata field
 - `update_n`: starts at 1 upon record creation, and increases by 1 every time the record is updated
@@ -131,7 +124,7 @@ Data files can have DNT records.
 
 ## DNT
 A DNT record describes a single data resource content.
-Key: `(resource)`.
+Key: `(data_resource)`.
 
 | data_resource | metadata | description |
 | --- | --- | --- |
@@ -139,7 +132,7 @@ Key: `(resource)`.
 | `clean.csv` | [`meta_clean_1.csv`,`schema_1.csv`] | `cleaned customer data. Source: guess based on file name -> confidence: low` | 
 
 ### DNT Field Rules
-- `data_resource`: a data file
+- `data_resource`: identifies a data file
 - `metadata`: the list of known metadata files relative to the resource
 - `description`: a summary description of the resource
   - includes confidence and source of the description
@@ -148,10 +141,10 @@ Key: `(resource)`.
   - under 250 characters
 
 ## DNTup
-A DNTup record identifies a data upstream that contributes to the data in the resource. A stream is identified by a writer processing a data source to write to the data resource.
-Key: `(data_resource, writer, data_source)`.
-DNTup must have exactely one record for each writer that has ever contributed to the data resource.
-The CNTup resource flow of data_resource_x is the set of all CNTio records where `data_resource` = data_resource_x.
+A DNTup record identifies for a given data resource its data upstream. A stream is identified by a writer processing a data source to write to the data resource.
+writer_key: writer.resource IF writer_type = 'code file' ELSE writer;
+Key: `(data_resource, writer_key, data_source.resource)`.
+The DNTup data resource flow of data_resource_x is the set of all DNTup records where `data_resource` = data_resource_x.
 
 
 | data_resource | writer | writer_type | data_source | source_type |
@@ -159,13 +152,13 @@ The CNTup resource flow of data_resource_x is the set of all CNTio records where
 | `raw.csv` | Aldo Mulone | human analyst | `https://example.org/raw.csv` | download_url |
 | `clean.csv` | `build.py` | code file | `raw.csv` | repository_file |
 
-### DNTul Field Rules:
+### DNTup Field Rules:
 - `data_resource`: identifies a data file
-- `writer`: the agent, code file, or person directly writing to the resource. It is assigned value differently depending on the nature of the writer:
+- `writer`: the agent, code file, or person directly writing to the data resource. It is assigned value differently depending on the nature of the writer:
   - initialized to 'unknown' if a writer cannot be attributed
-  - code file -> `writer` is a prolific female vertex coupled with CNTio `data_output`.
-              -> generated keys: one for each CNTio record of writer, as:
-                 `(resource, writer = CNTio.resource, data_source = CNTio.data_input)` IF resource == CNTio.data_output
+  - code file -> `writer` is an end vertex coupled with CNTio `data_output`
+              -> is assgned empty upon initialization
+              -> it identifies a data stream writing to data resource
   - agent -> agent name
   - skill -> skill name
   - human -> personal name, with fallback on 'User'
@@ -177,42 +170,53 @@ The CNTup resource flow of data_resource_x is the set of all CNTio records where
     - `code file`: python script, sql script, notebook... 
     - `agent`: 'codex', 'claude'...
     - `human`: use the human's role, like 'data engineer'
-- `data_source`: the data source (or grouped data sources) the writer has directly consumed to produce the data file.
-  - `data_source` is a male vertex coupled with DNTdl `data_sink`
+- `data_source`: the data source (or grouped data sources) the writer has directly consumed to produce the data file 
   - It is assigned value differently depending on the nature of the source:
+    - Synthetic -> 'none'
+    - data file in repository -> resource
     - API call  -> endpoint url
     - Download  -> download page url
-    - Scrape    -> grouped data sources: the longest common starting string of all scraped pages urls; it must contain at least the domain; group of pages with distinct domains will constitute different records in the DNTul
-    - data file in repository -> resource
-    - Synthetic -> 'none'
+    - Scrape    -> grouped data sources: the longest common starting string of all scraped pages urls; it must contain at least the domain; group of pages with distinct domains will constitute different records in the DNTup
   - If writer is:
-    - a code file -> data source has to be determined based exclusively on writer's code content
+    - a code file -> data source will be determined based on the writer start vertex protocol
     - not a code file or undetermined -> data source can be retrieved from: 
       - session context at the time of record writing, if it's the same session in which the resource has been written to
       - resource related known documentation or metadata files
       - skill specifications
       - human suggestion (if no automated option is available, or for confirmation)
       - if no data source can be determined, assing 'unknown'
+  - `data_source` is a start vertex
+    - pointers list:
+      - only one value per record can be listed
+      - target path: data source resource
+      - target table: DNTdown
+      - target key:
+        DNTdown.data_resource = DNTup.data_source.resource
+        DNTdown.reader = DNTup.writer_key
+        DNTdown.data_sink = (DNTup.data_resource, DNTup, current record key)
+    - coupled end vertex: `data_sink`
+      - is assgned empty upon initialization
+    - An edge exists of vertexes DNTup.record_x.`data_source` and DNTdown.record_y.`data_sink` if both ends are met:
+      - DNTup.record_x.`data_source` includes a pointer to DNTdown.record_y
+      - DNTdown.record_y.`data_sink` includes a pointer to DNTup.record_x
 - `source_type` = 'repository_file' | 'download_url' | 'api_endpoint' | 'scraped_pages_group' | 'synthetic'. If another kind is needed, state it explicitly rather than misclassifying it.
 
-## DNTdl
-DNTdl is the DNT recording the data file downstream lineage and processing.
-Each row records the downstream data dependency of the resource.
-Key: `(resource, reader, data_sink)`.
+## DNTdown
+A DNTdown record identifies for a given data resource its data downstream. A stream is identified by a writer processing the data resource to write to a data sink.
+Key: `(data_resource, reader, data_sink)`.
+The CNTdown data resource flow of data_resource_x is the set of all CNTdown records where `data_resource` = data_resource_x.
 
-| resource | reader | reader_type | data_sink |
+| data_resource | reader | reader_type | data_sink |
 | --- | --- | --- |
 | `raw.csv` | `build.py` | `clean.csv` |
 | `raw.csv` | `build.py` | `data_quality.csv` |
 | `clean.csv` | `clean.py` | `silver_a.csv` |
 | `clean.csv` | `refurbish.py` | `silver_b.csv` |
 
-### DNTdl Field Rules:
-- `resource`: identifies a data file
-- `reader`: the agent, code file, or person directly reading from the resource to write to the data sink
-- `data_sink`: the resource is a data source to the data_sink through a DNTul writer of data_sink
-  - is a prolific female vertex coupled with DNTul `data_source`
-  - generated keys: `(resource = DNTul.data_source, reader = DNTul.writer, data_sink = DNTul.resource)` IF writer is a code file
+### DNTdown Field Rules:
+- `data_resource`: identifies a data file
+- `reader`: the agent, code file, or person directly reading from data_resource to write to the data sink
+- `data_sink`: the data resource reader writes to in the current record's data stream
+  - is an end vertex coupled with DNTup `data_source`
   - is assgned empty upon initialization
-  - note the `writer_type` recorded for reader = DNTul.writer
-- `reader_type`: DNTul `writer_type` noted above  
+- `reader_type`: 'code file' | 'agent' | 'agent skill' | 'human'. If another kind is needed, state it explicitly rather than misclassifying it. 
