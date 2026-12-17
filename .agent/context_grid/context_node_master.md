@@ -61,8 +61,8 @@ Key: `(code_resource)`.
 
 | code_resource | description | imports_from | imported_by | updated_at | update_n |
 | --- | --- | --- | --- | --- | --- |
-| `build.py` | Cleans the raw dataset. | none | none | `2026-10-08T08:34:00+02:00` | 1 |
-| `report.ipynb` | Analyses the cleaned dataset. | none | none | `2026-10-08T08:34:00+02:00` | 1 |
+| `build.py` | Cleans the raw dataset. | none | `(report.ipynb, CNT, (report.ipynb))` | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | Uses build.py to prepare two outputs from the cleaned dataset. | `(build.py, CNT, (build.py))` | none | `2026-10-08T08:34:00+02:00` | 1 |
 
 
 ### CNT Field Rules:
@@ -93,9 +93,10 @@ CNTio must have exactely one record for each identifiable stream in each CNT res
 The CNTio resource flow of code_resource_x is the set of all CNTio records where `code_resource` = code_resource_x.
 
 | code_resource | data_input | data_output | updated_at | update_n |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `build.py` | [`raw.csv`] | [`clean.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
-| `report.ipynb` | [`clean.csv`] | [`silver_a.csv`, `silver_b.csv`] | `2026-10-08T08:34:00+02:00` | 1 |
+| --- | --- | --- | --- | --- |
+| `build.py` | `raw.csv` | `(clean.csv, DNTup, (clean.csv, build.py, raw.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | `clean.csv` | `(silver_a.csv, DNTup, (silver_a.csv, report.ipynb, clean.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | `clean.csv` | `(silver_b.csv, DNTup, (silver_b.csv, report.ipynb, clean.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
 
 
 ### CNTio Field Rules:
@@ -128,8 +129,11 @@ Key: `(data_resource)`.
 
 | data_resource | metadata | description |
 | --- | --- | --- |
-| `raw.csv` | [`metadata_1.csv`,`metadata_2.csv`] | `raw customer data. Source: downloaded doc -> confidence: high` | 
-| `clean.csv` | [`meta_clean_1.csv`,`schema_1.csv`] | `cleaned customer data. Source: guess based on file name -> confidence: low` | 
+| `seed.csv` | [] | Source customer records. Source: User; confidence: high. |
+| `raw.csv` | [] | Customer records prepared from seed.csv by Aldo Mulone. Source: User; confidence: high. |
+| `clean.csv` | [] | Cleaned customer records. Source: build.py; confidence: high. |
+| `silver_a.csv` | [] | First output derived from clean.csv. Source: report.ipynb; confidence: high. |
+| `silver_b.csv` | [] | Second output derived from clean.csv. Source: report.ipynb; confidence: high. |
 
 ### DNT Field Rules
 - `data_resource`: identifies a data file
@@ -149,8 +153,10 @@ The DNTup data resource flow of data_resource_x is the set of all DNTup records 
 
 | data_resource | writer | writer_type | data_source | source_type |
 | --- | --- | --- | --- | --- |
-| `raw.csv` | Aldo Mulone | human analyst | `https://example.org/raw.csv` | download_url |
-| `clean.csv` | `build.py` | code file | `raw.csv` | repository_file |
+| `raw.csv` | Aldo Mulone | human | `(seed.csv, DNTdown, (seed.csv, Aldo Mulone, (raw.csv, DNTup, (raw.csv, Aldo Mulone, seed.csv))))` | repository_file |
+| `clean.csv` | `(build.py, CNTio, (build.py, raw.csv, clean.csv))` | code file | `(raw.csv, DNTdown, (raw.csv, build.py, (clean.csv, DNTup, (clean.csv, build.py, raw.csv))))` | repository_file |
+| `silver_a.csv` | `(report.ipynb, CNTio, (report.ipynb, clean.csv, silver_a.csv))` | code file | `(clean.csv, DNTdown, (clean.csv, report.ipynb, (silver_a.csv, DNTup, (silver_a.csv, report.ipynb, clean.csv))))` | repository_file |
+| `silver_b.csv` | `(report.ipynb, CNTio, (report.ipynb, clean.csv, silver_b.csv))` | code file | `(clean.csv, DNTdown, (clean.csv, report.ipynb, (silver_b.csv, DNTup, (silver_b.csv, report.ipynb, clean.csv))))` | repository_file |
 
 ### DNTup Field Rules:
 - `data_resource`: identifies a data file
@@ -207,11 +213,11 @@ Key: `(data_resource, reader, data_sink)`.
 The CNTdown data resource flow of data_resource_x is the set of all CNTdown records where `data_resource` = data_resource_x.
 
 | data_resource | reader | reader_type | data_sink |
-| --- | --- | --- |
-| `raw.csv` | `build.py` | `clean.csv` |
-| `raw.csv` | `build.py` | `data_quality.csv` |
-| `clean.csv` | `clean.py` | `silver_a.csv` |
-| `clean.csv` | `refurbish.py` | `silver_b.csv` |
+| --- | --- | --- | --- |
+| `seed.csv` | Aldo Mulone | human | `(raw.csv, DNTup, (raw.csv, Aldo Mulone, seed.csv))` |
+| `raw.csv` | `build.py` | code file | `(clean.csv, DNTup, (clean.csv, build.py, raw.csv))` |
+| `clean.csv` | `report.ipynb` | code file | `(silver_a.csv, DNTup, (silver_a.csv, report.ipynb, clean.csv))` |
+| `clean.csv` | `report.ipynb` | code file | `(silver_b.csv, DNTup, (silver_b.csv, report.ipynb, clean.csv))` |
 
 ### DNTdown Field Rules:
 - `data_resource`: identifies a data file
