@@ -4,7 +4,7 @@ This document defines the table schemas and field rules for context_node.md file
 The "current folder" is the folder containing the instantiated context node. 
 
 # Nodes and Edges
-Context nodes can contain references to each others, thus formin edges between nodes. Edges are meant to ease navigation from node to node, thus forming a context node grid.
+Context nodes can contain references to each others, thus forming edges between nodes. Edges are meant to ease navigation from node to node, thus forming a context node grid.
 Detailed rules for edge generation and managment are in the edge manager: `.agent\context_grid\context_edge_manager.md`.
 
 # Context Node
@@ -16,9 +16,6 @@ Each folder has at most one context node, storing metadata about files in that f
 - Context tables, aka CT, are tables written in context nodes
   - Each CT must have a `*resource` field: each CT record relates to a resource
   - The `*resource` field cannot be null
-- a bundle in CTx is a subset of rows of CTx
-- resource_x CT_x bundle is the CT_x bundle where `*resource` = resource_x
-  - a bundle is represented as a triplet (resource_x, CT_x, list of record keys)
 - Keys: each table declares exactly one key, which may be composed of multiple fields. The key:
   - Must have the `*resource` field as a key component
   - Must be unique within the table
@@ -32,7 +29,6 @@ Each folder has at most one context node, storing metadata about files in that f
     - Any component of a key field
     - end vertexes
 - Record pointers to a target end vertex include the following fields:
-    - a target resource
     - a taget NT
     - a target record key
 - Vertex fields record comma separated lists of record pointers
@@ -61,8 +57,8 @@ Key: `(code_resource)`.
 
 | code_resource | description | imports_from | imported_by | updated_at | update_n |
 | --- | --- | --- | --- | --- | --- |
-| `build.py` | Cleans the raw dataset. | none | `(report.ipynb, CNT, (report.ipynb))` | `2026-10-08T08:34:00+02:00` | 1 |
-| `report.ipynb` | Uses build.py to prepare two outputs from the cleaned dataset. | `(build.py, CNT, (build.py))` | none | `2026-10-08T08:34:00+02:00` | 1 |
+| `build.py` | Cleans the raw dataset. | none | `(CNT, (report.ipynb))` | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | Uses build.py to prepare two outputs from the cleaned dataset. | `(CNT, (build.py))` | none | `2026-10-08T08:34:00+02:00` | 1 |
 
 
 ### CNT Field Rules:
@@ -73,7 +69,6 @@ Key: `(code_resource)`.
   - must be assigned a value based exclusively on resource content
 - `imports_from`: represents the list of code files imported by `code_resource`. It is a start vertex listing pointers to the imported code files NT records:
     - listed pointers are derived from each imported code file:
-      - target path: imported code resource
       - target table: CNT
       - target key: imported code file derived `code_resource` value
     - coupled end vertex: `imported_by`
@@ -94,9 +89,9 @@ The CNTio resource flow of code_resource_x is the set of all CNTio records where
 
 | code_resource | data_input | data_output | updated_at | update_n |
 | --- | --- | --- | --- | --- |
-| `build.py` | `raw.csv` | `(clean.csv, DNTup, (clean.csv, build.py, raw.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
-| `report.ipynb` | `clean.csv` | `(silver_a.csv, DNTup, (silver_a.csv, report.ipynb, clean.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
-| `report.ipynb` | `clean.csv` | `(silver_b.csv, DNTup, (silver_b.csv, report.ipynb, clean.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
+| `build.py` | `raw.csv` | `(DNTup, (clean.csv, build.py, raw.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | `clean.csv` | `(DNTup, (silver_a.csv, report.ipynb, clean.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
+| `report.ipynb` | `clean.csv` | `(DNTup, (silver_b.csv, report.ipynb, clean.csv))` | `2026-10-08T08:34:00+02:00` | 1 |
 
 
 ### CNTio Field Rules:
@@ -105,11 +100,10 @@ The CNTio resource flow of code_resource_x is the set of all CNTio records where
 - `data_output`: represents a data resource that `code_resource` writes to, by consuming the `data_input` in the current record. It is a start vertex listing a single pointer to a data resource record:
   - pointers list:
     - only one value per record can be listed
-    - target path: data output resource
     - target table: DNTup
     - target key:
       DNTup.data_resource =CNTio.data_output.resource
-      DNTup.writer = CNTio.(code resource, CNTio, current record key)
+      DNTup.writer = CNTio.(CNTio, current record key)
       DNTup.data_source = CNTio.data_input
   - coupled end vertex: `writer`
   - An edge exists of vertexes CNTio.record_x.`data_output` and DNTup.record_y.`writer` if both ends are met:
@@ -153,10 +147,10 @@ The DNTup data resource flow of data_resource_x is the set of all DNTup records 
 
 | data_resource | writer | writer_type | data_source | source_type |
 | --- | --- | --- | --- | --- |
-| `raw.csv` | Aldo Mulone | human | `(seed.csv, DNTdown, (seed.csv, Aldo Mulone, (raw.csv, DNTup, (raw.csv, Aldo Mulone, seed.csv))))` | repository_file |
-| `clean.csv` | `(build.py, CNTio, (build.py, raw.csv, clean.csv))` | code file | `(raw.csv, DNTdown, (raw.csv, build.py, (clean.csv, DNTup, (clean.csv, build.py, raw.csv))))` | repository_file |
-| `silver_a.csv` | `(report.ipynb, CNTio, (report.ipynb, clean.csv, silver_a.csv))` | code file | `(clean.csv, DNTdown, (clean.csv, report.ipynb, (silver_a.csv, DNTup, (silver_a.csv, report.ipynb, clean.csv))))` | repository_file |
-| `silver_b.csv` | `(report.ipynb, CNTio, (report.ipynb, clean.csv, silver_b.csv))` | code file | `(clean.csv, DNTdown, (clean.csv, report.ipynb, (silver_b.csv, DNTup, (silver_b.csv, report.ipynb, clean.csv))))` | repository_file |
+| `raw.csv` | Aldo Mulone | human | `(DNTdown, (seed.csv, Aldo Mulone, raw.csv))` | repository_file |
+| `clean.csv` | `(CNTio, (build.py, raw.csv, clean.csv))` | code file | `(DNTdown, (raw.csv, build.py, clean.csv))` | repository_file |
+| `silver_a.csv` | `(CNTio, (report.ipynb, clean.csv, silver_a.csv))` | code file | `(DNTdown, (clean.csv, report.ipynb, silver_a.csv))` | repository_file |
+| `silver_b.csv` | `(CNTio, (report.ipynb, clean.csv, silver_b.csv))` | code file | `(DNTdown, (clean.csv, report.ipynb, silver_b.csv))` | repository_file |
 
 ### DNTup Field Rules:
 - `data_resource`: identifies a data file
@@ -194,12 +188,11 @@ The DNTup data resource flow of data_resource_x is the set of all DNTup records 
   - `data_source` is a start vertex
     - pointers list:
       - only one value per record can be listed
-      - target path: data source resource
       - target table: DNTdown
       - target key:
         DNTdown.data_resource = DNTup.data_source.resource
         DNTdown.reader = DNTup.writer_key
-        DNTdown.data_sink = (DNTup.data_resource, DNTup, current record key)
+        DNTdown.data_sink = (DNTup, current record key)
     - coupled end vertex: `data_sink`
       - is assgned empty upon initialization
     - An edge exists of vertexes DNTup.record_x.`data_source` and DNTdown.record_y.`data_sink` if both ends are met:
@@ -209,15 +202,15 @@ The DNTup data resource flow of data_resource_x is the set of all DNTup records 
 
 ## DNTdown
 A DNTdown record identifies for a given data resource its data downstream. A stream is identified by a writer processing the data resource to write to a data sink.
-Key: `(data_resource, reader, data_sink)`.
+Key: `(data_resource, reader, data_sink.resource)`.
 The CNTdown data resource flow of data_resource_x is the set of all CNTdown records where `data_resource` = data_resource_x.
 
 | data_resource | reader | reader_type | data_sink |
 | --- | --- | --- | --- |
-| `seed.csv` | Aldo Mulone | human | `(raw.csv, DNTup, (raw.csv, Aldo Mulone, seed.csv))` |
-| `raw.csv` | `build.py` | code file | `(clean.csv, DNTup, (clean.csv, build.py, raw.csv))` |
-| `clean.csv` | `report.ipynb` | code file | `(silver_a.csv, DNTup, (silver_a.csv, report.ipynb, clean.csv))` |
-| `clean.csv` | `report.ipynb` | code file | `(silver_b.csv, DNTup, (silver_b.csv, report.ipynb, clean.csv))` |
+| `seed.csv` | Aldo Mulone | human | `(DNTup, (raw.csv, Aldo Mulone, seed.csv))` |
+| `raw.csv` | `build.py` | code file | `(DNTup, (clean.csv, build.py, raw.csv))` |
+| `clean.csv` | `report.ipynb` | code file | `(DNTup, (silver_a.csv, report.ipynb, clean.csv))` |
+| `clean.csv` | `report.ipynb` | code file | `(DNTup, (silver_b.csv, report.ipynb, clean.csv))` |
 
 ### DNTdown Field Rules:
 - `data_resource`: identifies a data file
