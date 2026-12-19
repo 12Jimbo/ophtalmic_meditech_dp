@@ -44,7 +44,7 @@ Each folder has at most one context node, storing metadata about files in that f
     - Metadata fields
     - Any component of a key field
     - end vertexes
-- Record pointers identify a target record using its repository-relative node folder path, NT name, and `row_id`:
+- Record pointers identify a target record using its resource path, NT name, and `row_id`:
     - format: '`target *_resource` NT name[row_id]', for example '`data/clean.csv` DNTup[2]'
     - use `.` for the repository root folder
     - a logical key change does not change the pointer while the node folder, table, and `row_id` remain the same
