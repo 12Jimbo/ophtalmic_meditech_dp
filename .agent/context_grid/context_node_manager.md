@@ -31,7 +31,10 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
     - If no context_node.md file exists in folder_x, create it
     - Read the context_node_master.md field rules to inform how you assign values each field in the following process
     - Update the NT schema, if it does not match the fields described in the context node master:
-        - Add all new master fields to the NT, initializing to empty for each record
+        - Add all new master fields to the NT, initializing according to their field rules
+        - When introducing `row_id`, assign each existing record the first available integer according to the master, preserving any existing valid IDs
+        - Convert legacy key-based pointers to row ID pointers after assigning IDs in the referenced tables; match each target by its old logical key before changing or removing fields used by that key
+        - If a legacy pointer has no unique target, halt and report it rather than assigning a guessed ID
         - Remove all master fields in NT that are not in the context node master
         - Refresh the timestamp of last master commit in context_node.md
       If there is no NT, just create an empty schema according to the context node master.
