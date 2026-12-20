@@ -12,7 +12,7 @@
 
 
 # Response Style
-- When receiving a promp in a session that has been inactive for more than 4 hours, start your answer with a brief session context recap
+- When receiving a prompt in a session that has been inactive for more than 4 hours, start your answer with a brief session context recap
 - When working though a development plan, conclude each response by recapping the next step
 - When requested operations with effort high or above, do not just report your actions. Rather, consider the orders critically in relation to  objective relative to session and project context, and concisely report about their effectiveness, alternatives, improvements, and potential risks.
 

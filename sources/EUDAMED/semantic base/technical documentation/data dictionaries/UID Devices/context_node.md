@@ -1,21 +1,61 @@
-Master: `.claude/context_grid/context_node_master.md` (last commit: `2026-10-16T14:20:17Z`).
+Master: `.agent/context_grid/context_node_master.md` (last master commit: 2026-12-20T17:42:11+01:00).
 
-# Code Node Table (CNT)
+## CNT
 
-| resource | description | imports_from | imported_by | data_sources | data_targets | updated_at | update_n |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| row_id | code_resource | description | imports_from | imported_by | updated_at | validated_at |
+| --- | --- | --- | --- | --- | --- | --- |
 
-# Data Node Table (DNT)
+## CNTio
 
-| resource | writers | readers | type | endpoint |
+| row_id | code_resource | data_input | data_output |
+| --- | --- | --- | --- |
+
+## DNT
+
+| row_id | data_resource | metadata | description | updated_at | validated_at |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Data Dictionary Fields.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | Legend for the field-definition columns and conventions in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 2 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD AR related.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | Authorised representative fields and comments in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 3 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | Basic UDI-DI field definitions in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 4 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI_SPP.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | Basic UDI-DI field definitions for system and procedure packs in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 5 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Container Pack.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | Container-pack and packaging identifier fields in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 6 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Legacy Devices.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | Legacy-device field definitions and identifiers in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 7 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | UDI-DI field definitions in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 8 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI_SPP.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | UDI-DI field definitions for system and procedure packs in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 9 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Entities.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | Entity inventory and descriptions in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 10 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Version history.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Introduction.md`] | Workbook revision history in the EUDAMED UDI Devices data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 11 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | [`sources/EUDAMED/semantic base/technical documentation/README.md`] | EUDAMED technical documentation page linking workbooks for the local data-dictionary sheet exports. High confidence from technical documentation inventory. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+
+## DNTup
+
+| row_id | data_resource | writer | writer_type | data_source | source_type |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD AR related.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[5] | download_url |
+| 2 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[6] | download_url |
+| 3 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI_SPP.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[7] | download_url |
+| 4 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Container Pack.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[8] | download_url |
+| 5 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Legacy Devices.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[9] | download_url |
+| 6 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[10] | download_url |
+| 7 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI_SPP.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[11] | download_url |
+| 8 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Data Dictionary Fields.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[12] | download_url |
+| 9 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Entities.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[13] | download_url |
+| 10 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Version history.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[14] | download_url |
+
+## DNTdown
+
+| row_id | data_resource | reader | reader_type | data_sink |
 | --- | --- | --- | --- | --- |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Data Dictionary Fields.csv` | | | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD AR related.csv` | | | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI.csv` |  | [`sources/EUDAMED/semantic base/semantic_base_builder.py`] | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI_SPP.csv` |  | [`sources/EUDAMED/semantic base/semantic_base_builder.py`] | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Container Pack.csv` | | | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Legacy Devices.csv` |  | [`sources/EUDAMED/semantic base/semantic_base_builder.py`] | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI.csv` |  | [`sources/EUDAMED/semantic base/semantic_base_builder.py`] | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI_SPP.csv` | | | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Entities.csv` | | | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Version history.csv` | | | table | self |
+| 1 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI.csv` | `sources/EUDAMED/semantic base/semantic_base_builder.py` | code file (Python script) | `sources/EUDAMED/semantic base/semantic_base.csv` DNTup[6] |
+| 2 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI.csv` | `sources/EUDAMED/semantic base/semantic_base_builder.py` | code file (Python script) | `sources/EUDAMED/semantic base/semantic_base.csv` DNTup[7] |
+| 3 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI_SPP.csv` | `sources/EUDAMED/semantic base/semantic_base_builder.py` | code file (Python script) | `sources/EUDAMED/semantic base/semantic_base.csv` DNTup[8] |
+| 4 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Legacy Devices.csv` | `sources/EUDAMED/semantic base/semantic_base_builder.py` | code file (Python script) | `sources/EUDAMED/semantic base/semantic_base.csv` DNTup[9] |
+| 5 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD AR related.csv` DNTup[1] |
+| 6 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI.csv` DNTup[2] |
+| 7 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD BASIC UDI_SPP.csv` DNTup[3] |
+| 8 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Container Pack.csv` DNTup[4] |
+| 9 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD Legacy Devices.csv` DNTup[5] |
+| 10 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI.csv` DNTup[6] |
+| 11 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-DD UDI-DI_SPP.csv` DNTup[7] |
+| 12 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Data Dictionary Fields.csv` DNTup[8] |
+| 13 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Entities.csv` DNTup[9] |
+| 14 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/UID Devices/UDI Devices - data dictionary-Version history.csv` DNTup[10] |

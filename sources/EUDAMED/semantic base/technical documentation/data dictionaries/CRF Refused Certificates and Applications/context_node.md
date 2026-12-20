@@ -1,14 +1,36 @@
-Master: `.claude/context_grid/context_node_master.md` (last commit: `2026-10-16T14:20:17Z`).
+Master: `.agent/context_grid/context_node_master.md` (last master commit: 2026-12-20T17:42:11+01:00).
 
-# Code Node Table (CNT)
+## CNT
 
-| resource | description | imports_from | imported_by | data_sources | data_targets | updated_at | update_n |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| row_id | code_resource | description | imports_from | imported_by | updated_at | validated_at |
+| --- | --- | --- | --- | --- | --- | --- |
 
-# Data Node Table (DNT)
+## CNTio
 
-| resource | writers | readers | type | endpoint |
+| row_id | code_resource | data_input | data_output |
+| --- | --- | --- | --- |
+
+## DNT
+
+| row_id | data_resource | metadata | description | updated_at | validated_at |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Application.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Introduction.md`] | Field definitions for the Application sheet in the EUDAMED CRF Refused Certificates and Applications data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 2 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Entities.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Introduction.md`] | Entity inventory and descriptions in the EUDAMED CRF Refused Certificates and Applications data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 3 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Scope.csv` | [`sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Introduction.md`] | Device and procedure scope field definitions in the EUDAMED CRF Refused Certificates and Applications data dictionary. High confidence from CSV and workbook introduction. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+| 4 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | [`sources/EUDAMED/semantic base/technical documentation/README.md`] | EUDAMED technical documentation page linking workbooks for the local data-dictionary sheet exports. High confidence from technical documentation inventory. | 2026-12-20T18:21:12+01:00 | 2026-12-20T18:21:12+01:00 |
+
+## DNTup
+
+| row_id | data_resource | writer | writer_type | data_source | source_type |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Application.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[1] | download_url |
+| 2 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Entities.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[2] | download_url |
+| 3 | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Scope.csv` | unknown | unknown | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` DNTdown[3] | download_url |
+
+## DNTdown
+
+| row_id | data_resource | reader | reader_type | data_sink |
 | --- | --- | --- | --- | --- |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Application.csv` | | | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Entities.csv` | | | table | self |
-| `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Scope.csv` | | | table | self |
+| 1 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Application.csv` DNTup[1] |
+| 2 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Entities.csv` DNTup[2] |
+| 3 | `https://webgate.ec.europa.eu/eudamed-help/en/documentation/technical-documentation.html` | unknown | unknown | `sources/EUDAMED/semantic base/technical documentation/data dictionaries/CRF Refused Certificates and Applications/CRF - refused certificate and applications - data dictionary-Scope.csv` DNTup[3] |
