@@ -67,5 +67,6 @@ OPERATIONS
     Else, continue
     - Verify that the generated edge exists
 - Cutting an edge from DNTup record_x to DNTdown record_y: follows cutting_protocol_1
+- When a URL source is removed or replaced, reassess its DNT after updating the affected streams. Check for remaining code declarations and data provenance under the master's record existence rules before removing the DNT.
 
 MANAGEMENT: follow management_protocol_1 using NT = DNTup

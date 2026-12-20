@@ -27,6 +27,8 @@ Before removing a stream, check its supporting records even if they belong to ot
 3. Reconcile the remaining records according to the master's record existence rules:
     - Recheck unresolved imports matching existing code files in the selected folders, including imports from other nodes. A literal in `imports_from` is not a record to delete.
     - For each missing repository file, apply the node manager's deletion rules once across its target NTs. Process code files before data files.
-    - For URL resources, reconcile DNT and DNTdown in the consuming node. Derive DNTdown records from its DNTup streams. Never test a URL for local file existence.
+    - For URL resources, reconcile DNT and DNTdown in the consuming node. Derive DNTdown records from its DNTup streams.
+    - Apply the master's URL record existence rules using code declarations and data provenance, including supporting records outside the selected folders. Delete the URL DNT only once its last consumer in the node is gone.
+    - Validate URL context from local evidence. Advance `validated_at` after successful reconciliation, without checking endpoint availability.
 
 --------------------------------------------------------------------------------------

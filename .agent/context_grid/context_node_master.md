@@ -37,7 +37,9 @@ A data file can be declared as an input or output before it exists, or after it 
 
 - CNT: one record per existing code file
 - CNTio: one record per stream declared by a code file, whether or not its inputs and outputs exist
-- DNT: one record per existing data file or identified URL in the node
+- DNT: one record per existing data file and one per URL still consumed in the node
+    - A URL stays identified while a code resource declares its use or a data resource's recorded provenance identifies it as a source. Removing one consumer does not remove a URL that still has another consumer.
+    - Remove the URL's DNT when its last consumer in that node is gone. Check declarations and provenance in other nodes when they support a use in this node. A use belonging to a different node keeps its own record there.
 - DNTup: one record per CNTio stream writing to the file. Other writers require the output file to exist.
 - DNTdown: one record per DNTup stream identifying a file or URL as its source, whether or not the source file exists
 
@@ -53,6 +55,7 @@ A data file can be declared as an input or output before it exists, or after it 
     - Use ISO 8601 timestamps with a UTC offset for timestam metadata fields
     - `updated_at`: time the record was created or any field other than these timestamps last changed, including end vertexes and DNT.`metadata`. It does not date the resource.
     - `validated_at`: time of the last successful reconciliation of the resource with its context, even if no record changed. Leave empty until then.
+      - For a URL, validate its context against available code declarations and data provenance. Endpoint availability is outside this check, so web access is optional. If the local evidence is insufficient to complete the check, leave `validated_at` unchanged and report the gap.
     - Updating `validated_at` alone does not refresh `updated_at`.
 - Record pointers identify a target record using its resource path, NT name, and `row_id`:
     - format: '`target *_resource` NT name[row_id]', for example '`data/clean.csv` DNTup[2]'
