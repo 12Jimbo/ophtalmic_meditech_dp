@@ -1,5 +1,6 @@
 # Local Python virtual environment
 .env/
+.vscode/
 
 # Python-generated files
 __pycache__/
