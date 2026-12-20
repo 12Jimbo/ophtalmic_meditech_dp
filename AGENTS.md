@@ -11,10 +11,19 @@
 - DRY: do not repeat yourself. If two chunks of code in a file define very similar processing logic, modularize the logic into a single function.
 
 # Semantic Conventions
-- All files with any of the following extensions are considered code files: ['.sql', '.py', '.ipynb']
-- All files with any of the following extensions are considered data files: ['.csv']
-- All files with any of the following extensions are considered configuration files: ['.json', '.yaml']
-- All files with any of the following extensions are considered documentation files: ['.md']
+
+## File type consideration
+While evading a task, a file in this repository is to be considered as a:
+- Code file, if any of the following is true:
+  - the file has any of the following extensions: ['.sql', '.py', '.ipynb']
+- Data file, if any of the following is true:
+  - the file has any of the following extensions: ['.csv']
+- Configuration file, if any of the following is true:
+  - the file has any of the following extensions: ['.json', '.yaml']
+- Documentation file, if any of the following is true:
+  - the file has any of the following extensions: ['.md', '.pdf]
+
+A file can be considered of one type only. If type consideration is ambigous, ask the user how to consider the file type for the present task, and suggest an edit to type consideration rules that would disambiguate the current case.
 
 # Project Navigation
 Whenever you access a folder as part of a task, if the folder contains a context_node.md, include context_node.md in your current session context.
@@ -27,11 +36,14 @@ context_node.md files are a fast way to acquire information about:
 So reading the context_node.md might efficiently inform your decisions about which project files are worth reading, and with which priority.
 
 # Editing and Commits
-- When a task requires file editing, propose a plan in steps.
+- When a task requires file editing, propose a plan in steps
+  - present the user with solution design options and choices
 - When editing code, always consider editing documentation files to keep them coherent with the edited code
-- Whenever you edit code files (like SQL or Python notebooks and scripts), in folder_x, follow `.claude/context_grid/context_node_manager.md` to create or update the folder's context_node metadata.
-- Whenever you craete, rename, move, or delete data files (like csv tables), in folder_x, follow `.claude/context_grid/context_node_manager.md` to create or update the folder's context_node metadata.
-- Step edits will be human reviewed in Source Control as changes, and manually staged
+- When you edit files, sum up what you did in the response
+- Whenever you edit code files, in folder_x, follow `.agent/context_grid/context_node_manager.md` to create or update the folder's context_node.
+- Whenever you create, regenerate, directly modify, rename, move, or delete data files, in folder_x, follow `.agent/context_grid/context_node_manager.md` to create or update the folder's context_node.
+- If you are asked to update context nodes, context edges, or context grid, invoke `.agent/context_grid/context_node_updater.md`.
+- Edit steps will be human reviewed in Source Control as changes, and manually staged
 - If you are asked to stage changes, write a commit message in the dedicated text box under Source Control. If that is not possible, print out your suggested commit message.
 - Staged changes will either be executed by the user, or by the agent after explicit user permission
 - The human user will intend each step in the plan as a potential commit

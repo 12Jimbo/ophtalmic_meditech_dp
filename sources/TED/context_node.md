@@ -1,4 +1,4 @@
-Master: `.claude\context_grid\context_node_master.md` (last master commit: `2026-10-16T14:20:17Z`).
+Master: `.agent\context_grid\context_node_master.md` (last master commit: `2026-10-16T14:20:17Z`).
 
 # Code Node Table (CNT)
 
