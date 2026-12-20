@@ -17,10 +17,7 @@ FOR EACH FILE_X, FOR EACH TARGET NT, FOLLOW THE NODE UPDATE PROCESS
 ------------------------------------------------------------------------------------------------------
 It is assumed that:
 - file_x is either a code file or a data file
-- file_x has changes, either:
-    - has unstaged changes or 
-    - has been created after the last commit or
-    - a comparison commit id has been provided: changes are then the differences between filed_x comparison commit and file_x present read. No differences are equivalent to no file changes.
+- file_x has changes or has been submitted for validation. A comparison commit, if provided, helps identify changes; an empty diff does not preclude validation.
 If the assumptions are not met, halt the process and signal the discrepancy. Otherwise:
 - Consider file_x content, and its unstaged working-tree diff if it exists
     - If file_x has been deleted:
@@ -38,7 +35,12 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
         - Remove all master fields in NT that are not in the context node master
         - Refresh the timestamp of last master commit in context_node.md
       If there is no NT, just create an empty schema according to the context node master.
-    - Create or update the record for file_x in the NT of context_node.md
+    - For CNT and DNT, create or update the record for file_x. When adding `validated_at` to existing records, leave it empty; do not copy `updated_at`.
+    - For CNTio, DNTup and DNTdown, reconcile the resource flow of file_x as follows:
+        - Identify streams according to the master. Derive code-written DNTup records from CNTio edges and DNTdown records from DNTup edges.
+        - Match streams to existing records by logical key first. Among the remainder, match a changed stream only if the edit establishes a unique correspondence.
+        - Delete obsolete records through the edge manager, even if no streams remain. A data file edit alone does not invalidate existing sources or writers.
+        - Update matched records as needed, preserving each `row_id`, and create missing records
 
 - Whenever you create a context_node.md file in folder_x, use context_node_master as template:
     - Copy from template only table schemas and table titles
@@ -54,5 +56,9 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
         - The `*resource` field in NT
         - simple fields
         - start vertexes
+
+After processing all target NTs and their edges for file_x:
+- If reconciliation succeeded, refresh `validated_at` in its CNT or DNT record, even if no changes were needed
+- Do not advance `validated_at` on a partial or failed reconciliation, a schema migration alone or an edge update originating from another resource
 
 ------------------------------------------------------------------------------------------------------

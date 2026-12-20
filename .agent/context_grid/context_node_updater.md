@@ -12,16 +12,13 @@ Read the context node manager `.agent\context_grid\context_node_manager.md` and 
 CONTEXT NODE UPDATING PROCESS
 --------------------------------------------------------------------------------------
 
-1. For each code file in target folder, note the following information for the duration of the node updating process:
-    - note the file creation commit timestamp and commit id, if they exist
-    - If the file has an NT record:
-        - note the file resource updated_at timestamp values
-        - note as "latest commit id" the id of the latest edit to the file occurred between the cration commit and updated_at, if it exists.
-    - note as comparison commit id the latest between the creation commit id and the latest commit id. If neither exists, there is no comparison commit.
+1. For each code file in the target folder, read `validated_at` from its CNT record.
+    - If available, use the latest commit affecting the file at or before `validated_at` as comparison commit.
+    - If the record, timestamp or comparison commit is missing, validate the file in full.
 
-2. for each code file:
-    - if it has a comparison commit id, ask the context node manager to update its NT record, providing the comparison commmit id
-    - if it does not have a comparison commit, ask the context node manager to update its NT record, specifying the file has been created after the last commit
+2. Ask the context node manager to validate each code file against its current contents, providing the comparison commit id if available.
+    - A commit diff helps identify edits but cannot establish what was in the working tree at validation time.
+    - Do not use `updated_at` as a comparison date: another file may have changed `imported_by`.
 
 3. for each NT record: if the resource does not exist in the present context node folder, delete the record
 

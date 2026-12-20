@@ -18,7 +18,14 @@ The following applies to all context node tables, unless overridden by specific 
     - Verify that the cut edge does not exist
 
 - management_protocol_1 using NT:
-    - Whenever a NT record is created, grow its edge
+    - Whenever an NT record is created, grow its edge
+    - Whenever a stream changes, follow the master to determine whether its edge still belongs in the same node and table.
+      For example, changing CNTio.`data_input` from `raw/a.csv` to `archive/b.csv` changes the folder of the DNTdown record, even if the output stays the same.
+        - Same node and table: update the target record, preserving its `row_id`. If another record has the new key, halt and report the conflict.
+        - Different node or table: cut the old edge, then grow the new one. A `row_id` is local to its table and node.
+        - From a pointer to 'none' or 'unknown': cut the old edge and retain the literal value
+        - From 'none' or 'unknown' to a pointer: grow the new edge
+        - Between 'none' and 'unknown': no edge to manage
 
 # CNT.`imports_from`
 OPERATIONS

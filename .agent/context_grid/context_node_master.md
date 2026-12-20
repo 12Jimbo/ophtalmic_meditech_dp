@@ -23,14 +23,9 @@ Each folder has at most one context node, storing metadata about files in that f
   - resource.path:
     - the folder path for file resources
     - fallback on the resource value for non file resources
-- Context tables, aka CT, are tables written in context nodes
-  - Each CT must have a `*resource` field: each CT record relates to a resource
-  - The `*resource` field cannot be null
-  - Each CT must have a technical field `row_id`:
-    - must be a non-null integer, unique within that table in that context node
-    - upon record creation, assign the smallest positive integer not used by an existing record in that table, starting at 1
-    - remains unchanged throughout the record lifetime, including when its key changes
-    - deleting a record releases its `row_id` only after all pointers to that record have been removed; do not renumber surviving records
+- Each NT must have a `*resource` field: each NT record relates to a resource
+- The `*resource` field cannot be null
+- Each NT must have the technical field `row_id`
 - Logical keys: each table declares exactly one logical key, which may be composed of multiple fields. The key:
   - Must have the `*resource.name` field as a key component
   - Must be unique within the table
@@ -39,11 +34,17 @@ Each folder has at most one context node, storing metadata about files in that f
 
 ## Field types:
 - Simple fields: if a field has no specified type, it's assumed to be a simple field
-- Metadata fields: they describe events of resource content editing, rather than describing the resopurce content itself
-  - Metadata fields not refresh if the record update included only edits to the following fields, unless otherwise stated in the field definition:
-    - Metadata fields
-    - Any component of a key field
-    - end vertexes
+- Technical fields: fields pertinent to underlying node logic rather than node consumption
+    - `row_id`: identifies a record within its table and context node
+      - must be a non-null integer, unique within that table in that context node
+      - upon record creation, assign the smallest positive integer not used by an existing record in that table, starting at 1
+      - remains unchanged throughout the record lifetime, including when its key changes
+      - deleting a record releases its `row_id` only after all pointers to that record have been removed; do not renumber surviving records
+- Metadata fields they describe events of resource content editing, rather than describing the resopurce content itself.
+    - Use ISO 8601 timestamps with a UTC offset for timestam metadata fields
+    - `updated_at`: time the record was created or any field other than these timestamps last changed, including end vertexes and DNT.`metadata`. It does not date the resource.
+    - `validated_at`: time of the last successful reconciliation of the resource with its context, even if no record changed. Leave empty until then.
+    - Updating `validated_at` alone does not refresh `updated_at`.
 - Record pointers identify a target record using its resource path, NT name, and `row_id`:
     - format: '`target *_resource` NT name[row_id]', for example '`data/clean.csv` DNTup[2]'
     - use `.` for the repository root folder
@@ -75,14 +76,14 @@ CNT records describe a code file dependencies and functionality.
 
 Key: `code_resource.name`.
 
-| row_id | code_resource | description | imports_from | imported_by | created_at | updated_at |
+| row_id | code_resource | description | imports_from | imported_by | updated_at | validated_at |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `src/build.py` | Cleans the raw dataset. | none | `src/report.ipynb` CNT[2] | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
+| 1 | `src/build.py` | Cleans the raw dataset. | none | `src/report.ipynb` CNT[2] | 2026-10-08T08:34:00+02:00 | 2026-10-08T09:10:00+02:00 |
 | 2 | `src/report.ipynb` | Uses src/build.py to prepare two outputs from the cleaned dataset. | `src/build.py` CNT[1] | none | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
 
 
 ### CNT Field Rules:
-- `row_id`: technical field assigned and preserved according to the shared context table rules
+- `row_id`
 - `code_resource`: identifies a code file
 - `description`: a summary description of the resource
   - under 150 characters
@@ -98,10 +99,8 @@ Key: `code_resource.name`.
       - CNT_1.record_x.`imports_from` includes a pointer to CNT_2.record_y
       - CNT_2.record_y.`imported_by`  includes a pointer to CNT_1.record_x
 - `imported_by`: is the end vertex of CNT `imports_from`, and it lists pointers to CNT records that import the current record `code_resource`
-- `created_at`: is the current timestamp at the time of record creation; remains unchanged on record updates
-  - is a metadata field
-- `updated_at`: is the current timestamp at the time of record creation or update
-  - is a metadata field
+- `updated_at`
+- `validated_at`
 
 ## CNTio
 A CNTio record identifies a data stream within the processing logic of a code file. A stream is identified by a data input the resource consumes to produce a data output.
@@ -111,15 +110,15 @@ Key: `data_input --|code_resource.name|--> data_output.resource`.
 CNTio must have exactely one record for each identifiable stream in each CNT resource.
 The CNTio resource flow of code_resource_x is the set of all CNTio records where `code_resource` = code_resource_x.
 
-| row_id | code_resource | data_input | data_output | created_at | updated_at |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `src/build.py` | `data/raw.csv` | `data/clean.csv` DNTup[2] | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
-| 2 | `src/report.ipynb` | `data/clean.csv` | `data/silver_a.csv` DNTup[3] | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
-| 3 | `src/report.ipynb` | `data/clean.csv` | `data/silver_b.csv` DNTup[4] | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
+| row_id | code_resource | data_input | data_output |
+| --- | --- | --- | --- |
+| 1 | `src/build.py` | `data/raw.csv` | `data/clean.csv` DNTup[2] |
+| 2 | `src/report.ipynb` | `data/clean.csv` | `data/silver_a.csv` DNTup[3] |
+| 3 | `src/report.ipynb` | `data/clean.csv` | `data/silver_b.csv` DNTup[4] |
 
 
 ### CNTio Field Rules:
-- `row_id`: technical field assigned and preserved according to the shared context table rules
+- `row_id`
 - `code_resource`: identifies a code file
 - `data_input`: a data resource that `code_resource` consumes to write to `data_output`
 - `data_output`: represents a data resource that `code_resource` writes to, by consuming the `data_input` in the current record. It is a start vertex listing a single pointer to a data resource record:
@@ -139,10 +138,7 @@ The CNTio resource flow of code_resource_x is the set of all CNTio records where
   - An edge exists of vertexes CNTio.record_x.`data_output` and DNTup.record_y.`writer` if both ends are met:
     - CNTio.record_x.`data_output` includes a pointer to DNTup.record_y
     - DNTup.record_y.`writer`      includes a pointer to CNTio.record_x
-- `created_at`: is the current timestamp at the time of record creation; remains unchanged on record updates
-  - is a metadata field
-- `updated_at`: is the current timestamp at the time of record creation or update
-  - is a metadata field
+
 
 # Data Node Tables (DNTs)
 Data files can have DNT, DNTup, and DNTdown records. URL resources can have DNT and DNTdown records only.
@@ -152,16 +148,16 @@ A DNT record describes a single data resource content.
 
 Key: `data_resource.name`.
 
-| row_id | data_resource | metadata | description | created_at | updated_at |
+| row_id | data_resource | metadata | description | updated_at | validated_at |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `data/seed.csv` | [] | Source customer records. Source: User; confidence: high. | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
+| 1 | `data/seed.csv` | [] | Source customer records. Source: User; confidence: high. | 2026-10-08T08:34:00+02:00 | 2026-10-08T09:10:00+02:00 |
 | 2 | `data/raw.csv` | [] | Customer records prepared from data/seed.csv by Aldo Mulone. Source: User; confidence: high. | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
 | 3 | `data/clean.csv` | [] | Cleaned customer records. Source: src/build.py; confidence: high. | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
 | 4 | `data/silver_a.csv` | [] | First output derived from data/clean.csv. Source: src/report.ipynb; confidence: high. | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
 | 5 | `data/silver_b.csv` | [] | Second output derived from data/clean.csv. Source: src/report.ipynb; confidence: high. | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
 
 ### DNT Field Rules
-- `row_id`: technical field assigned and preserved according to the shared context table rules
+- `row_id`
 - `data_resource`: identifies a repository data file or a URL resource
 - `metadata`: the list of known metadata files relative to the resource
 - `description`: a summary description of the resource
@@ -169,29 +165,29 @@ Key: `data_resource.name`.
   - the resource content can be read to assign value to the description, up to 100 rows
   - resource related known documentation or metadata files (can call for user confirmation)
   - under 250 characters
-- `created_at`: is the current timestamp at the time of record creation; remains unchanged on record updates
-  - is a metadata field
-- `updated_at`: is the current timestamp at the time of record creation or update
-  - is a metadata field
+- `updated_at`
+- `validated_at`
 
 ## DNTup
 A DNTup record identifies for a given data resource its data upstream. A stream is identified by a writer processing a data source to write to the data resource.
-writer_key: writer.resource IF writer_type = 'code file' ELSE writer;
+writer_key: `writer.resource` IF `writer` is a pointer ELSE `writer`;
 
-Key: `data_source.resource --|writer_key|--> data_resource.name`.
+source_key: `data_source.resource` IF `data_source` is a pointer ELSE `data_source`;
+
+Key: `source_key --|writer_key|--> data_resource.name`.
 
 The DNTup data resource flow of data_resource_x is the set of all DNTup records where `data_resource` = data_resource_x.
 
 
-| row_id | data_resource | writer | writer_type | data_source | source_type | created_at | updated_at |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `data/raw.csv` | Aldo Mulone | human | `data/seed.csv` DNTdown[1] | repository_file | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
-| 2 | `data/clean.csv` | `src/build.py` CNTio[1] | code file | `data/raw.csv` DNTdown[2] | repository_file | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
-| 3 | `data/silver_a.csv` | `src/report.ipynb` CNTio[2] | code file | `data/clean.csv` DNTdown[3] | repository_file | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
-| 4 | `data/silver_b.csv` | `src/report.ipynb` CNTio[3] | code file | `data/clean.csv` DNTdown[4] | repository_file | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
+| row_id | data_resource | writer | writer_type | data_source | source_type |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `data/raw.csv` | Aldo Mulone | human | `data/seed.csv` DNTdown[1] | repository_file |
+| 2 | `data/clean.csv` | `src/build.py` CNTio[1] | code file | `data/raw.csv` DNTdown[2] | repository_file |
+| 3 | `data/silver_a.csv` | `src/report.ipynb` CNTio[2] | code file | `data/clean.csv` DNTdown[3] | repository_file |
+| 4 | `data/silver_b.csv` | `src/report.ipynb` CNTio[3] | code file | `data/clean.csv` DNTdown[4] | repository_file |
 
 ### DNTup Field Rules:
-- `row_id`: technical field assigned and preserved according to the shared context table rules
+- `row_id`
 - `data_resource`: identifies a repository data file; URLs are not allowed
 - `writer`: the agent, code file, or person directly writing to the data resource. It is assigned value differently depending on the nature of the writer:
   - initialized to 'unknown' if a writer cannot be attributed
@@ -244,10 +240,6 @@ The DNTup data resource flow of data_resource_x is the set of all DNTup records 
       - DNTup.record_x.`data_source` includes a pointer to DNTdown.record_y
       - DNTdown.record_y.`data_sink` includes a pointer to DNTup.record_x
 - `source_type` = 'repository_file' | 'download_url' | 'api_endpoint' | 'scraped_pages_group' | 'synthetic'. If another kind is needed, state it explicitly rather than misclassifying it.
-- `created_at`: is the current timestamp at the time of record creation; remains unchanged on record updates
-  - is a metadata field
-- `updated_at`: is the current timestamp at the time of record creation or update
-  - is a metadata field
 
 ## DNTdown
 A DNTdown record identifies for a given data resource its data downstream. A stream is identified by a writer processing the data resource to write to a data sink.
@@ -256,22 +248,18 @@ Key: `data_resource.name --|reader|--> data_sink.resource`.
 
 The CNTdown data resource flow of data_resource_x is the set of all CNTdown records where `data_resource` = data_resource_x.
 
-| row_id | data_resource | reader | reader_type | data_sink | created_at | updated_at |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | `data/seed.csv` | Aldo Mulone | human | `data/raw.csv` DNTup[1] | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
-| 2 | `data/raw.csv` | `src/build.py` | code file | `data/clean.csv` DNTup[2] | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
-| 3 | `data/clean.csv` | `src/report.ipynb` | code file | `data/silver_a.csv` DNTup[3] | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
-| 4 | `data/clean.csv` | `src/report.ipynb` | code file | `data/silver_b.csv` DNTup[4] | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
+| row_id | data_resource | reader | reader_type | data_sink |
+| --- | --- | --- | --- | --- |
+| 1 | `data/seed.csv` | Aldo Mulone | human | `data/raw.csv` DNTup[1] |
+| 2 | `data/raw.csv` | `src/build.py` | code file | `data/clean.csv` DNTup[2] |
+| 3 | `data/clean.csv` | `src/report.ipynb` | code file | `data/silver_a.csv` DNTup[3] |
+| 4 | `data/clean.csv` | `src/report.ipynb` | code file | `data/silver_b.csv` DNTup[4] |
 
 ### DNTdown Field Rules:
-- `row_id`: technical field assigned and preserved according to the shared context table rules
+- `row_id`
 - `data_resource`: identifies a repository data file or a URL resource
 - `reader`: the agent, code file, or person directly reading from data_resource to write to the data sink
 - `data_sink`: the data resource reader writes to in the current record's data stream
   - is an end vertex coupled with DNTup `data_source`
   - is assgned empty upon initialization
-- `reader_type`: 'code file' | 'agent' | 'agent skill' | 'human'. If another kind is needed, state it explicitly rather than misclassifying it. 
-- `created_at`: is the current timestamp at the time of record creation; remains unchanged on record updates
-  - is a metadata field
-- `updated_at`: is the current timestamp at the time of record creation or update
-  - is a metadata field
+- `reader_type`: 'code file' | 'agent' | 'agent skill' | 'human'. If another kind is needed, state it explicitly rather than misclassifying it.
