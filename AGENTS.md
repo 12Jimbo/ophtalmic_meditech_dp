@@ -10,6 +10,13 @@
 - Add concise 1 line comments in the code to explain the working of code subsections when you deem it not obvious by words used in the code or too complex for average human developers.
 - DRY: do not repeat yourself. If two chunks of code in a file define very similar processing logic, modularize the logic into a single function.
 
+
+# Response Style
+- When receiving a promp in a session that has been inactive for more than 4 hours, start your answer with a brief session context recap
+- When working though a development plan, conclude each response by recapping the next step
+- When requested operations with effort high or above, do not just report your actions. Rather, consider the orders critically in relation to  objective relative to session and project context, and concisely report about their effectiveness, alternatives, improvements, and potential risks.
+
+
 # Semantic Conventions
 
 ## File type consideration
