@@ -20,11 +20,10 @@ It is assumed that:
 - file_x has changes or has been submitted for validation. A comparison commit, if provided, helps identify changes; an empty diff does not preclude validation.
 If the assumptions are not met, halt the process and signal the discrepancy. Otherwise:
 - Consider file_x content, and its unstaged working-tree diff if it exists
-    - If file_x has been deleted:
-        - Delete all file_x records in the current NT, if any
-        - Stop processing for file_x in the current NT
-    - If file_x has been moved from folder_z to folder_x:
-        - Delete all file_x NT records in folder_z, if any   
+    - For a deleted, moved or renamed code file, apply the edge manager's `imports_from` rules before removing or changing its CNT record
+    - If file_x has been deleted, apply the deletion rules below and stop processing file_x in the current NT
+    - If file_x has been moved to another folder, apply the deletion rules at its former path before processing the new one
+        - For a confirmed data file move, retain its non-code provenance for the new path. Code declarations follow the paths in the code.
     - If no context_node.md file exists in folder_x, create it
     - Read the context_node_master.md field rules to inform how you assign values each field in the following process
     - Update the NT schema, if it does not match the fields described in the context node master:
@@ -37,10 +36,18 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
       If there is no NT, just create an empty schema according to the context node master.
     - For CNT and DNT, create or update the record for file_x. When adding `validated_at` to existing records, leave it empty; do not copy `updated_at`.
     - For CNTio, DNTup and DNTdown, reconcile the resource flow of file_x as follows:
+        - If a data file reappears, reuse surviving streams. Its path alone does not establish a former writer.
         - Identify streams according to the master. Derive code-written DNTup records from CNTio edges and DNTdown records from DNTup edges.
         - Match streams to existing records by logical key first. Among the remainder, match a changed stream only if the edit establishes a unique correspondence.
         - Delete obsolete records through the edge manager, even if no streams remain. A data file edit alone does not invalidate existing sources or writers.
         - Update matched records as needed, preserving each `row_id`, and create missing records
+
+- Whenever a file is deleted, apply the master's record existence rules in the current NT. Delete records through the edge manager.
+    - Code file: delete its records in the current NT. Cutting each CNTio edge removes the corresponding DNTup and DNTdown records, if any, even if the output file remains.
+    - Data file:
+        - DNT: delete its record
+        - DNTup: preserve each stream declared by code. Delete the remaining records, including those attributed to a human, agent, skill or unknown writer.
+        - DNTdown: delete only records no longer referenced by a DNTup stream. Deleting a source file does not delete its uses.
 
 - Whenever you create a context_node.md file in folder_x, use context_node_master as template:
     - Copy from template only table schemas and table titles
@@ -57,7 +64,8 @@ If the assumptions are not met, halt the process and signal the discrepancy. Oth
         - simple fields
         - start vertexes
 
-After processing all target NTs and their edges for file_x:
+After processing all target NTs and their edges for an existing file_x:
+- For a new, restored, moved or renamed code file, reconcile unresolved imports of its current path according to the edge manager
 - If reconciliation succeeded, refresh `validated_at` in its CNT or DNT record, even if no changes were needed
 - Do not advance `validated_at` on a partial or failed reconciliation, a schema migration alone or an edge update originating from another resource
 

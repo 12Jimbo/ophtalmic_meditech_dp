@@ -3,6 +3,7 @@ For each vertex field in the context node master, this file defines protocol for
 
 # General Management Rules
 The following applies to all context node tables, unless overridden by specific table management:
+- The node manager applies the master's record existence rules. Grow and retain edges for declared streams even when the input or output file is absent.
 - Whenever an edge is grown:
     - find or create the target record using its logical key, according to the context node master
     - assign pointers on both ends using node folder path, NT name, and `row_id`
@@ -14,7 +15,7 @@ The following applies to all context node tables, unless overridden by specific 
 # Model Protocols
 - cutting_protocol_1:
   Cutting an edge from NT1 record_x to NT2 record_y, if it exists:
-    - Delete record_y
+    - Delete record_y and cut its outgoing edges according to the general deletion rule. Preserve other streams of the same resource.
     - Verify that the cut edge does not exist
 
 - management_protocol_1 using NT:
@@ -29,22 +30,18 @@ The following applies to all context node tables, unless overridden by specific 
 
 # CNT.`imports_from`
 OPERATIONS
-- Edge growth from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by`, for an imported `code_resource`:
-    - If the target does not have a record for the target key, create it according to CNT rules applied to the imported `code_resource`
-    - If target has a record for the target key, add a pointer to CNT_1.record_x to CNT2.`imported_by` unless already listed
-    - Add the target record pointer to CNT_1.record_x.`imports_from` unless already listed
-    - If 'none' is listed in target and is not the only element, remove it from the list
-    - Verify that an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by` exists
-- Cutting an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by`, for a listed pointer, if it exists:
-    - remove the pointer to CNT_1.record_x from CNT2.`imported_by`
-    - if CNT_2.record_y.`imported_by` is empty, assign it the value 'none'
-    - Verify that an edge from vertexes CNT_1.record_x.`imports_from` to CNT_2.record_y.`imported_by` does not exist
+- For each declared import, check the imported file before looking up its CNT record:
+    - If the file exists, grow the edge according to the general rules, replacing any literal for that path. Verify both pointers.
+    - If the file is missing, cut any previous edge and retain the literal path in `imports_from`. Do not create a target record.
+- To cut an import edge, remove both pointers without deleting either CNT record
+- List each path once. Set an empty list to 'none' and remove 'none' when adding a value.
 
 MANAGEMENT
-- Whenever a pointer is added to `imports_from`, grow the edge for that pointer
-- Whenever a pointer is removed from `imports_from`, cut the edge for that pointer
-- Whenever a pointer in `imports_from` is edited: grow the new pointer's edge, then cut the old pointer's edge
-- Whenever a CNT record is created, grow the edge of each pointer in `imports_from`
+- On creation, edit or validation of the importer, reconcile `imports_from` with its current declarations. Cut edges and remove literals for imports no longer declared.
+- Before deleting or changing the path of a CNT record, review each surviving importer listed in `imported_by`:
+    - Cut the old edge. If the code still imports the missing path, retain that path as a literal.
+    - After processing the change, resolve any replacement import from the code. A move or rename alone does not redirect an import.
+- When a file appears at a previously unresolved path, find matching literals in CNT.`imports_from` across nodes. Remove obsolete literals. For each import still declared, resolve the target by path and grow the edge using its current `row_id`.
 
 # CNTio.`data_output`
 OPERATIONS

@@ -8,7 +8,7 @@ Context nodes can contain references to each others, thus forming edges between 
 Detailed rules for edge generation and managment are in the edge manager: `.agent\context_grid\context_edge_manager.md`.
 
 # Context Node
-Each folder has at most one context node, storing metadata about files in that folder.
+Each folder has at most one context node, describing its resources and their streams.
 - `*resource` can identify:
   - code resource: a code file by its repository-relative path
   - data resource: a data file by its repository-relative path OR a url (API endpoint url, download url, scraping url...)
@@ -32,6 +32,15 @@ Each folder has at most one context node, storing metadata about files in that f
   - conflicting descriptions for one key require resolution
   - is used to find matching records and prevent duplicates; pointers identify records by `row_id`
 
+## Record existence
+A data file can be declared as an input or output before it exists, or after it has been deleted. Its path determines the node to which its records belong.
+
+- CNT: one record per existing code file
+- CNTio: one record per stream declared by a code file, whether or not its inputs and outputs exist
+- DNT: one record per existing data file or identified URL in the node
+- DNTup: one record per CNTio stream writing to the file. Other writers require the output file to exist.
+- DNTdown: one record per DNTup stream identifying a file or URL as its source, whether or not the source file exists
+
 ## Field types:
 - Simple fields: if a field has no specified type, it's assumed to be a simple field
 - Technical fields: fields pertinent to underlying node logic rather than node consumption
@@ -40,7 +49,7 @@ Each folder has at most one context node, storing metadata about files in that f
       - upon record creation, assign the smallest positive integer not used by an existing record in that table, starting at 1
       - remains unchanged throughout the record lifetime, including when its key changes
       - deleting a record releases its `row_id` only after all pointers to that record have been removed; do not renumber surviving records
-- Metadata fields they describe events of resource content editing, rather than describing the resopurce content itself.
+- Metadata fields describe events concerning the maintenance and validation of context records.
     - Use ISO 8601 timestamps with a UTC offset for timestam metadata fields
     - `updated_at`: time the record was created or any field other than these timestamps last changed, including end vertexes and DNT.`metadata`. It does not date the resource.
     - `validated_at`: time of the last successful reconciliation of the resource with its context, even if no record changed. Leave empty until then.
@@ -51,13 +60,13 @@ Each folder has at most one context node, storing metadata about files in that f
     - a logical key change does not change the pointer while the node folder, table, and `row_id` remain the same
 - Pointer attributes:
   - `pointer.resource` is the value of the target record's `*resource` field, obtained by resolving the pointer
-- Vertex fields record comma separated lists of record pointers
+- Vertex fields list record pointers and, where explicitly allowed, literals. Only pointers participate in edges.
   - end vertexes
     - end vertexes initialize to empty unless otherwise stated in their definition
     - an end vertex must be defined as coupled to a start vertex
-  - satart vertexes
+  - start vertexes
     its definition must include:
-    - how to populate a comma separated list of record pointers
+    - how to populate the comma separated list of values
     - a coupled end vertex in target NT
     - a definition of edge between two vertexes
     - protocols in the edge manager for:
@@ -79,7 +88,7 @@ Key: `code_resource.name`.
 | row_id | code_resource | description | imports_from | imported_by | updated_at | validated_at |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `src/build.py` | Cleans the raw dataset. | none | `src/report.ipynb` CNT[2] | 2026-10-08T08:34:00+02:00 | 2026-10-08T09:10:00+02:00 |
-| 2 | `src/report.ipynb` | Uses src/build.py to prepare two outputs from the cleaned dataset. | `src/build.py` CNT[1] | none | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
+| 2 | `src/report.ipynb` | Uses src/build.py to prepare two outputs from the cleaned dataset. | `src/build.py` CNT[1], `src/helpers.py` | none | 2026-10-08T08:34:00+02:00 | 2026-10-08T08:34:00+02:00 |
 
 
 ### CNT Field Rules:
@@ -89,11 +98,11 @@ Key: `code_resource.name`.
   - under 150 characters
   - can be empty
   - must be assigned a value based exclusively on resource content
-- `imports_from`: represents the list of code files imported by `code_resource`. It is a start vertex listing pointers to the imported code files NT records:
-    - listed pointers are derived from each imported code file:
-      - target table: CNT
-      - target logical key: imported code file derived `code_resource` value
-      - pointer: target node folder path, CNT, and the matched or created record's `row_id`
+- `imports_from`: start vertex listing each distinct repository path imported by `code_resource`, as declared in the code:
+    - Existing file: pointer to its CNT record, matched by `code_resource.name` in the imported file's node, e.g. `src/build.py` CNT[1]
+    - Missing file: unresolved literal path, e.g. `src/helpers.py`. Use the repository-relative path without a table name or `row_id`.
+    - Exclude external packages. If a repository import has no uniquely identifiable path, halt validation and report it rather than guessing.
+    - Use 'none' only when no repository imports are declared
     - coupled end vertex: `imported_by`
     - An edge exists of vertexes CNT_1.record_x.`imports_from` and CNT_2.record_y.`imported_by` if both are met:
       - CNT_1.record_x.`imports_from` includes a pointer to CNT_2.record_y
@@ -107,7 +116,6 @@ A CNTio record identifies a data stream within the processing logic of a code fi
 
 Key: `data_input --|code_resource.name|--> data_output.resource`.
 
-CNTio must have exactely one record for each identifiable stream in each CNT resource.
 The CNTio resource flow of code_resource_x is the set of all CNTio records where `code_resource` = code_resource_x.
 
 | row_id | code_resource | data_input | data_output |
@@ -246,7 +254,7 @@ A DNTdown record identifies for a given data resource its data downstream. A str
 
 Key: `data_resource.name --|reader|--> data_sink.resource`.
 
-The CNTdown data resource flow of data_resource_x is the set of all CNTdown records where `data_resource` = data_resource_x.
+The DNTdown data resource flow of data_resource_x is the set of all DNTdown records where `data_resource` = data_resource_x.
 
 | row_id | data_resource | reader | reader_type | data_sink |
 | --- | --- | --- | --- | --- |
